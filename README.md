@@ -17,6 +17,8 @@ The first gets you an answer. The second gets you a new feature, built into your
 
 Windows may warn that the publisher is unknown, because the installer isn't signed. Choose _More info_ → _Run anyway_ if you trust it.
 
+Construct tells you when there is a new version and installs it when you say so.
+
 ## What you get
 
 - **Everything in Element.** Construct is built on Element Web, so encryption, calls, threads and spaces all work.
@@ -24,7 +26,8 @@ Windows may warn that the publisher is unknown, because the installer isn't sign
 - **Message select.** Click a message in a busy room and it stays within reach, with its buttons showing, however fast new ones come in. Press Esc to let go.
 - **A list of every change.** Click the rabbit in the side panel to see what has been changed over Element, line by line. Switch features on and off, or remove them completely.
 - **Element updates that keep your changes.** Construct shows whether a new Element release clashes with anything you've added before you take it.
-- **Themes you write in five colours.** See [construct/themes](construct/themes).
+- **Themes for every part of it.** Pick a look, start from one colour, or point at something and choose its colour. Settings → Appearance → _Make or get themes_.
+- **A theme gallery.** Get [themes other people made](construct/gallery) without leaving the app, and send in your own.
 - **No Electron.** It uses the browser engine that Windows already has.
 
 Searching inside encrypted rooms isn't available, as in Element's web version.

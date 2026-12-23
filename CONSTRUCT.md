@@ -13,7 +13,10 @@ it says about `apps/desktop` no longer applies: that was Element's Electron app,
 | `apps/web/src/construct/`           | What features stand on: toggles, `/summon`, the agent dock, the list of changes |
 | `apps/web/src/`                     | Element's app. Change it only where a feature has to hook in                    |
 | `construct/config.json`             | Element's config: name, default theme, homeserver                               |
-| `construct/themes/`                 | Colour themes, five colours per file. See its README                            |
+| `construct/themes/`                 | Themes that come with it. See its README                                        |
+| `construct/gallery/`                | Themes that people can get from inside the app, without a new release           |
+| `construct/assets/backgrounds/`     | Pictures for signing in, starting up, the home screen and wallpapers            |
+| `apps/web/src/construct/themes/`    | What a theme is: turning a few colours into all of Element's                    |
 | `construct/agents.json`, `prompts/` | Which model does what, and what it is told                                      |
 | `construct/engine/`                 | Node process that runs agents, builds, and reads the change registry from git   |
 | `construct/shell/`                  | The Windows app: a WebView2 window, tray icon and notifications, in C#          |
@@ -95,6 +98,25 @@ The `upstream` branch holds Element's releases exactly as published, one commit 
 `git diff upstream HEAD` is always precisely what Construct changed. Never commit anything else to `upstream`.
 `pnpm construct updates` shows whether there is a newer release and what in it clashes. `pnpm construct update <tag>`
 takes it.
+
+## Construct releases
+
+```sh
+git tag -a v1.2.3 -m "What's new, one line per change"
+git push origin v1.2.3
+```
+
+GitHub then builds the installer and publishes it. Every installed Construct looks for a newer release once an hour and
+shows the tag's message as what is new, so write it for the people who use it. `construct/shell/Updater.cs` downloads
+the installer and only runs it if its checksum is the one GitHub gives.
+
+Someone who has built features of their own runs those instead of the build in the installer. Installing an update
+therefore first merges the release's tag into their copy, with an agent for any conflicts, and rebuilds it.
+
+A copy you built yourself with `pnpm construct install` has no version and never looks for updates.
+
+Pictures in `construct/assets/backgrounds/` are found by themselves: drop in a `.jpg`, and it joins the others. Use
+2560×1440, with what matters away from the middle, where the sign-in form is.
 
 ## How /summon keeps rooms from giving it orders
 
