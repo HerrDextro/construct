@@ -14,6 +14,7 @@ export const feature: Feature = {
     id: "delayed-notifications",
     name: "Delayed notifications",
     description: "Notifications arrive 15 to 75 minutes late, at random, so you seem less chronically online.",
+    onByDefault: false, // others who install Construct did not ask for it
     start: () => {
         heldNotifications.start({
             // Looked up when needed, as nobody is logged in yet when features start.
