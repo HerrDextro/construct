@@ -65,10 +65,22 @@ function parseNumstat(text: string): FileChange[] {
         .map(([added, removed, path]) => ({ path, added: Number(added) || 0, removed: Number(removed) || 0 }));
 }
 
+/**
+ * Reads the `Construct-` lines of a commit message. Not left to git, which only looks in the last paragraph: tools that
+ * sign their commits often add a paragraph of their own after it.
+ */
+export function readTrailers(body: string): Commit["trailers"] {
+    const trailers: Commit["trailers"] = {};
+    for (const key of TRAILERS) {
+        const value = body.match(new RegExp(`^Construct-${key}:(.+)$`, "m"))?.[1].trim();
+        if (value) trailers[key] = value;
+    }
+    return trailers;
+}
+
 /** Commits on top of Element, oldest first. Merges of Element itself are not ours, so they are left out. */
 async function readCommits(): Promise<Commit[]> {
-    const trailerFormat = TRAILERS.map((key) => `%(trailers:key=Construct-${key},valueonly,unfold)`).join(FIELD);
-    const format = `${RECORD}%H${FIELD}%cI${FIELD}%s${FIELD}%b${FIELD}${trailerFormat}${FIELD}`;
+    const format = `${RECORD}%H${FIELD}%cI${FIELD}%s${FIELD}%b${FIELD}`;
     const out = await git([
         "log",
         "--no-merges",
@@ -83,14 +95,8 @@ async function readCommits(): Promise<Commit[]> {
         .split(RECORD)
         .slice(1)
         .map((record) => {
-            const fields = record.split(FIELD);
-            const [sha, date, subject, body] = fields;
-            const trailers: Commit["trailers"] = {};
-            TRAILERS.forEach((key, i) => {
-                const value = fields[4 + i].trim();
-                if (value) trailers[key] = value;
-            });
-            return { sha, date, subject, body, trailers, files: parseNumstat(fields[4 + TRAILERS.length]) };
+            const [sha, date, subject, body, numstat] = record.split(FIELD);
+            return { sha, date, subject, body, trailers: readTrailers(body), files: parseNumstat(numstat) };
         })
         .filter((commit) => commit.files.length > 0);
 }

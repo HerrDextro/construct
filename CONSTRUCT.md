@@ -69,8 +69,8 @@ Element's own tests: `cd apps/web && pnpm vitest run <path>`. From the repositor
 
 ## Committing
 
-The list of changes is read from git, not from a file. A commit appears under a feature if its message ends with these
-trailers. An agent started by `/summon` must not commit, because the engine does it. Everyone else has to add them:
+The list of changes is read from git, not from a file. A commit appears under a feature if its message contains these
+lines. An agent started by `/summon` must not commit, because the engine does it. Everyone else has to add them:
 
 ```
 Add quiet hours

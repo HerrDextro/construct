@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { groupCommits } from "./registry.ts";
+import { groupCommits, readTrailers } from "./registry.ts";
 import { expandTheme, mix } from "./themes.ts";
 
 type Commit = Parameters<typeof groupCommits>[0][number];
@@ -43,6 +43,13 @@ void describe("groupCommits", () => {
         const removed = commit("2", { Removes: "x" });
         assert.equal(groupCommits([added, removed])[0].state, "removed");
         assert.equal(groupCommits([added, removed, commit("3", { Restores: "x" })])[0].state, "active");
+    });
+});
+
+void describe("readTrailers", () => {
+    void it("finds them even when a tool signed the commit below them", () => {
+        const body = "Does x.\n\nConstruct-Feature: x\nConstruct-Name: X\n\nCo-Authored-By: Someone <a@b.c>\n";
+        assert.deepEqual(readTrailers(body), { Feature: "x", Name: "X" });
     });
 });
 
