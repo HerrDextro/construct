@@ -16,12 +16,17 @@ import { CHAT_EFFECTS } from "../../../effects";
 import UIStore, { UI_EVENTS } from "../../../stores/UIStore";
 
 interface IProps {
-    roomWidth: number;
+    /** Measures how wide to draw. Only called when an effect starts, as measuring takes a while. */
+    getRoomWidth: () => number;
 }
 
-const EffectsOverlay: FunctionComponent<IProps> = ({ roomWidth }) => {
+const EffectsOverlay: FunctionComponent<IProps> = ({ getRoomWidth }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const effectsRef = useRef<Map<string, ICanvasEffect>>(new Map<string, ICanvasEffect>());
+    const getRoomWidthRef = useRef(getRoomWidth);
+    useEffect(() => {
+        getRoomWidthRef.current = getRoomWidth;
+    });
 
     const lazyLoadEffectModule = async (name: string): Promise<ICanvasEffect | null> => {
         if (!name) return null;
@@ -49,7 +54,14 @@ const EffectsOverlay: FunctionComponent<IProps> = ({ roomWidth }) => {
             const isOutdated = isEventOutdated(payload.event);
             if (canvasRef.current && payload.action.startsWith(actionPrefix) && !isOutdated) {
                 const effect = payload.action.slice(actionPrefix.length);
-                void lazyLoadEffectModule(effect).then((module) => module?.start(canvasRef.current!));
+                void lazyLoadEffectModule(effect).then((module) => {
+                    const canvas = canvasRef.current;
+                    if (!canvas) return; // the room was closed meanwhile
+                    const width = getRoomWidthRef.current();
+                    // Setting this also clears what is on it, so not needlessly.
+                    if (canvas.width !== width) canvas.width = width;
+                    return module?.start(canvas);
+                });
             }
         };
         const dispatcherRef = dis.register(onAction);
@@ -73,7 +85,7 @@ const EffectsOverlay: FunctionComponent<IProps> = ({ roomWidth }) => {
     return (
         <canvas
             ref={canvasRef}
-            width={roomWidth}
+            width={0} // set above
             style={{
                 display: "block",
                 zIndex: 999999,

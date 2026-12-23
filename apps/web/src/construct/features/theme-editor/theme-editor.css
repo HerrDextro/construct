@@ -39,15 +39,15 @@ Please see LICENSE in the repository root for full details.
 .mx_ConstructThemes[data-side="left"] {
     left: 12px;
 }
-body:has(.mx_Dialog_wrapper) .mx_ConstructThemes {
+.mx_ConstructDialogOpen .mx_ConstructThemes {
     display: none;
 }
 /* The app makes room for it, so that nothing being coloured is hidden behind it. */
 @media (min-width: 900px) {
-    body:has(.mx_ConstructThemes) #matrixchat {
+    body[data-construct-themes] #matrixchat {
         width: calc(100% - 384px);
     }
-    body:has(.mx_ConstructThemes[data-side="left"]) #matrixchat {
+    body[data-construct-themes="left"] #matrixchat {
         margin-left: 384px;
     }
 }

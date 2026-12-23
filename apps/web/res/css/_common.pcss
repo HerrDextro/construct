@@ -57,8 +57,10 @@ Please see LICENSE files in the repository root for full details.
  * Disable pointer events inside the persistentElement container when the room-list is being resized.
  * This is necessary to avoid the pointer events from being hijacked by the content rendered inside
  * that div.
+ * Construct: while anything in the app is pressed. A :has() on the root makes the browser restyle much of the page
+ * whenever something in it changes.
  */
-:root:has(.mx_Separator[data-separator="active"]) #mx_PersistedElement_container {
+#matrixchat:active ~ #mx_PersistedElement_container {
     pointer-events: none;
 }
 

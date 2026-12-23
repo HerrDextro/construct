@@ -20,12 +20,14 @@ import { stopCollectingLogs } from "./logs";
 import { themes } from "./themes/store";
 import { updates } from "./updates";
 import { AgentDock } from "./ui/AgentDock";
+import { noticeDialogs } from "./ui/dialogs";
 import "./ui/construct.css";
 
 /** Starts everything Construct adds to Element. Called once, just before the app loads. */
 export function startConstruct(): void {
     rememberAnswers();
     stopCollectingLogs();
+    noticeDialogs();
     features.start(allFeatures);
     dis.register(({ action }) => {
         if (action === Action.OnLoggedIn) saveChoices();

@@ -2781,8 +2781,9 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                     onFocus={this.onFocus}
                     tabIndex={-1}
                 >
+                    {/* Construct: measured when there is an effect to show, rather than on every render */}
                     {showChatEffects && this.roomView.current && (
-                        <EffectsOverlay roomWidth={this.roomView.current.offsetWidth} />
+                        <EffectsOverlay getRoomWidth={() => this.roomView.current?.offsetWidth ?? 0} />
                     )}
                     <ErrorBoundary>
                         <MainSplit

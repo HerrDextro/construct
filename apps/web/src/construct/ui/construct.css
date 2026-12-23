@@ -39,7 +39,7 @@ Please see LICENSE in the repository root for full details.
 .mx_ConstructDock > * {
     pointer-events: auto;
 }
-body:has(.mx_Dialog_wrapper) .mx_ConstructDock {
+.mx_ConstructDialogOpen .mx_ConstructDock {
     display: none;
 }
 .mx_ConstructDock button,

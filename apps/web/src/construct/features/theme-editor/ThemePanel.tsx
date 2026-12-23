@@ -5,7 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import React, { type JSX, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, {
+    type JSX,
+    type ReactNode,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from "react";
 import classNames from "classnames";
 
 import { themes } from "../../themes/store";
@@ -316,15 +324,20 @@ export function ThemePanel(): JSX.Element | null {
     useSyncExternalStore(themes.subscribe, themes.getSnapshot);
     const [left, setLeft] = useState(false);
     const root = useRef<HTMLElement>(null);
+    const side = left ? "left" : "right";
+    const isOpen = page !== null;
+    // So that the app makes room for it, see theme-editor.css.
+    useLayoutEffect(() => {
+        if (!isOpen) return;
+        document.body.dataset.constructThemes = side;
+        return () => {
+            delete document.body.dataset.constructThemes;
+        };
+    }, [isOpen, side]);
     if (!page) return null;
 
     return (
-        <aside
-            ref={root}
-            className="mx_ConstructThemes"
-            data-side={left ? "left" : "right"}
-            aria-label={TITLES[page.name]}
-        >
+        <aside ref={root} className="mx_ConstructThemes" data-side={side} aria-label={TITLES[page.name]}>
             <header>
                 {page.name !== "list" && (
                     <button type="button" aria-label="Back" onClick={() => panel.go({ name: "list" })}>
