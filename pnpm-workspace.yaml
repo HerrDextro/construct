@@ -107,14 +107,10 @@ patchedDependencies:
     react-blurhash: patches/react-blurhash.patch
     # Workaround for https://github.com/nfrasser/linkifyjs/issues/429
     linkify-html: patches/linkify-html.patch
-    # Workaround to access a private API
-    "@types/auto-launch": patches/@types__auto-launch.patch
     # Workaround for missing return types
     postcss-mixins: patches/postcss-mixins.patch
     # Workaround for some babel rules being false positively flagged
     knip: patches/knip.patch
-    # Workaround for being stuck on an old version of plist due to electron-builder not supporting ESM yet
-    plist: patches/plist.patch
     # Workaround for type fails
     "@arcmantle/vite-plugin-import-css-sheet": patches/@arcmantle__vite-plugin-import-css-sheet.patch
     # Chat timeline fixes pending upstream: isValidAnchorItem for placeholder rows (TanStack/virtual#1211), staying
