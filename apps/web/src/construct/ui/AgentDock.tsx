@@ -232,7 +232,7 @@ export function AgentDock(): JSX.Element | null {
             >
                 <img src="construct/logo.svg" alt="" width={20} height={20} />
                 Agents
-                <span>{summary}</span>
+                {jobs.length > 0 && <span>{summary}</span>}
             </button>
             {expanded && (
                 <div className="mx_ConstructDock_list">
