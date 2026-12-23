@@ -12,6 +12,7 @@ import { MatrixClientPeg } from "../MatrixClientPeg";
 import { htmlSerializeFromMdIfNeeded } from "../editor/serialize";
 import { host, WorkshopMissingError } from "./host";
 import { type Job, type RoomContext } from "./protocol";
+import { type Recipe } from "./recipes/recipe";
 
 /** How much of a room an agent gets to read, and only when the question needs it. */
 const CONTEXT_MESSAGES = 200;
@@ -51,14 +52,7 @@ class Agents {
             );
             this.set({ jobs });
         });
-        host.on("key-saved", () => {
-            // Pick up where it stopped for lack of a key.
-            const waiting = this.snapshot.jobs.find((job) => job.needsKey);
-            if (!waiting) return;
-            const { roomId, threadId } = this.origins.get(waiting.id) ?? { roomId: "", threadId: null };
-            this.set({ jobs: this.snapshot.jobs.filter((job) => job !== waiting) });
-            void this.summon(waiting.messages[0].text, roomId, threadId);
-        });
+        host.on("key-saved", () => this.retry());
         // A build that finished while the page was reloading into it needs no asking again.
         if (sessionStorage.getItem("construct_agents_open")) void this.restore();
     }
@@ -70,15 +64,32 @@ class Agents {
         return () => this.listeners.delete(listener);
     };
 
-    public async summon(text: string, roomId: string, threadId: string | null): Promise<void> {
-        this.set({ expanded: true, notice: null });
-        try {
+    public summon(text: string, roomId: string, threadId: string | null): Promise<void> {
+        return this.launch(async () => {
             const job = await host.call("jobs.summon", { text });
             this.origins.set(job.id, { roomId, threadId });
-            this.receive(this.find(job.id) ?? job);
-        } catch (error) {
-            this.set({ notice: { text: (error as Error).message, setup: error instanceof WorkshopMissingError } });
-        }
+            return job;
+        });
+    }
+
+    /** Has an agent build a feature someone else described. */
+    public addRecipe(recipe: Recipe): Promise<void> {
+        return this.launch(() => host.call("jobs.addRecipe", { recipe }));
+    }
+
+    /** Uses or throws away what is held back because of concerns. */
+    public async settle(id: string, use: boolean): Promise<void> {
+        await host.call("jobs.settle", { id, use });
+    }
+
+    /** Starts what stopped for lack of a key again, once there is one. */
+    public retry(): void {
+        const waiting = this.snapshot.jobs.find((job) => job.needsKey);
+        if (!waiting) return;
+        const { roomId, threadId } = this.origins.get(waiting.id) ?? { roomId: "", threadId: null };
+        this.dismiss(waiting.id);
+        if (waiting.recipe) void this.addRecipe(waiting.recipe);
+        else void this.summon(waiting.messages[0].text, roomId, threadId);
     }
 
     public async upgrade(tag: string): Promise<void> {
@@ -143,6 +154,17 @@ class Agents {
         const html = htmlSerializeFromMdIfNeeded(text);
         const content = html ? ContentHelpers.makeHtmlMessage(text, html) : ContentHelpers.makeTextMessage(text);
         await MatrixClientPeg.safeGet().sendMessage(roomId, threadId, content);
+    }
+
+    /** Shows an agent from the moment it starts, or why there is none. */
+    private async launch(start: () => Promise<Job>): Promise<void> {
+        this.set({ expanded: true, notice: null });
+        try {
+            const job = await start();
+            this.receive(this.find(job.id) ?? job); // news about it can arrive before the answer does
+        } catch (error) {
+            this.set({ notice: { text: (error as Error).message, setup: error instanceof WorkshopMissingError } });
+        }
     }
 
     private async restore(): Promise<void> {

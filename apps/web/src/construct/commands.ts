@@ -12,7 +12,7 @@ import { reject, success } from "../slash-commands/utils";
 import { agents } from "./agents";
 import { panel } from "./features/theme-editor/panel";
 import { host } from "./host";
-import { openRegistry } from "./ui/openRegistry";
+import { openConstruct, openRegistry } from "./ui/openRegistry";
 
 /** The commands Construct adds to the message box. */
 export const constructCommands = [
@@ -25,6 +25,28 @@ export const constructCommands = [
         runFn: function (_cli, roomId, threadId, args) {
             if (!args?.trim()) return reject(this.getUsage());
             void agents.summon(args.trim(), roomId, threadId);
+            return success();
+        },
+    }),
+    new Command({
+        command: "recipes",
+        description: _td("construct|browse_recipes"),
+        category: CommandCategories.actions,
+        isEnabled: () => host.available,
+        hideCompletionAfterSpace: true,
+        runFn: () => {
+            openConstruct("recipes");
+            return success();
+        },
+    }),
+    new Command({
+        command: "models",
+        description: _td("construct|agent_models"),
+        category: CommandCategories.actions,
+        isEnabled: () => host.available,
+        hideCompletionAfterSpace: true,
+        runFn: () => {
+            openConstruct("models");
             return success();
         },
     }),

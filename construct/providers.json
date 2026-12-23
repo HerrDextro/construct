@@ -1,0 +1,45 @@
+[
+    {
+        "id": "anthropic",
+        "name": "Anthropic (Claude)",
+        "api": "anthropic",
+        "url": "https://api.anthropic.com/v1",
+        "keysPage": "https://platform.claude.com/settings/keys",
+        "env": "ANTHROPIC_API_KEY"
+    },
+    {
+        "id": "openai",
+        "name": "OpenAI (GPT)",
+        "api": "responses",
+        "url": "https://api.openai.com/v1",
+        "keysPage": "https://platform.openai.com/api-keys",
+        "env": "OPENAI_API_KEY"
+    },
+    {
+        "id": "google",
+        "name": "Google (Gemini)",
+        "api": "chat",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "keysPage": "https://aistudio.google.com/apikey",
+        "env": "GEMINI_API_KEY"
+    },
+    {
+        "id": "openrouter",
+        "name": "OpenRouter",
+        "api": "chat",
+        "url": "https://openrouter.ai/api/v1",
+        "keysPage": "https://openrouter.ai/settings/keys",
+        "env": "OPENROUTER_API_KEY"
+    },
+    {
+        "id": "ollama",
+        "name": "Ollama (on this PC)",
+        "api": "chat",
+        "url": "http://localhost:11434/v1"
+    },
+    {
+        "id": "custom",
+        "name": "Another service",
+        "api": "chat"
+    }
+]

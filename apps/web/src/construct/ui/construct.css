@@ -178,7 +178,7 @@ body:has(.mx_Dialog_wrapper) .mx_ConstructDock {
     display: grid;
     grid-template-columns: 250px minmax(0, 1fr);
     gap: var(--cpd-space-6x);
-    height: min(640px, 68vh);
+    height: min(620px, calc(100vh - 290px));
     margin-top: var(--cpd-space-4x);
 }
 .mx_ConstructRegistry_graph {
@@ -403,4 +403,165 @@ body:has(.mx_Dialog_wrapper) .mx_ConstructDock {
     .mx_ConstructSwitch input::before {
         transition: none;
     }
+}
+
+/* --- Tabs, recipes and models --- */
+
+.mx_ConstructTabs {
+    display: flex;
+    gap: var(--cpd-space-1x);
+    margin-top: var(--cpd-space-3x);
+    border-bottom: 1px solid var(--cpd-color-border-interactive-secondary);
+}
+.mx_ConstructTabs button {
+    margin-bottom: -1px;
+    padding: var(--cpd-space-2x) var(--cpd-space-4x);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--cpd-color-text-secondary);
+    cursor: pointer;
+}
+.mx_ConstructTabs button:hover {
+    color: var(--cpd-color-text-primary);
+}
+.mx_ConstructTabs button[aria-current="true"] {
+    border-bottom-color: var(--cpd-color-border-accent-primary);
+    color: var(--cpd-color-text-primary);
+}
+
+.mx_ConstructRecipes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cpd-space-2x);
+    min-height: 0;
+}
+.mx_ConstructRecipes ul {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+.mx_ConstructRecipes li button {
+    width: 100%;
+    padding: var(--cpd-space-2x) var(--cpd-space-3x);
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--cpd-color-text-primary);
+    text-align: start;
+    cursor: pointer;
+}
+.mx_ConstructRecipes li button:hover {
+    background: var(--cpd-color-bg-action-secondary-hovered);
+}
+.mx_ConstructRecipes li button[aria-current="true"] {
+    background: var(--cpd-color-bg-action-secondary-pressed);
+}
+.mx_ConstructRecipes small,
+.mx_ConstructModels_providers small {
+    display: block;
+    color: var(--cpd-color-text-secondary);
+    font: var(--cpd-font-body-sm-regular);
+}
+.mx_ConstructRecipe_text {
+    max-width: 65ch;
+    padding: var(--cpd-space-4x);
+    border-radius: 8px;
+    background: var(--cpd-color-bg-subtle-secondary);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+.mx_ConstructWarning {
+    max-width: 65ch;
+    margin-top: var(--cpd-space-4x);
+    padding: var(--cpd-space-3x) var(--cpd-space-4x);
+    border: 1px solid var(--cpd-color-border-critical-primary);
+    border-radius: 8px;
+}
+.mx_ConstructWarning p {
+    margin: var(--cpd-space-1x) 0 0;
+}
+.mx_ConstructAgent_concerns {
+    margin: var(--cpd-space-3x) 0 0;
+    padding: var(--cpd-space-3x) var(--cpd-space-3x) var(--cpd-space-3x) var(--cpd-space-7x);
+    border: 1px solid var(--cpd-color-border-critical-primary);
+    border-radius: 8px;
+}
+
+.mx_ConstructRecipes input,
+.mx_ConstructShare input,
+.mx_ConstructShare textarea,
+.mx_ConstructModels input,
+.mx_ConstructModels select {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: var(--cpd-space-2x) var(--cpd-space-3x);
+    border: 1px solid var(--cpd-color-border-interactive-primary);
+    border-radius: 8px;
+    background: var(--cpd-color-bg-canvas-default);
+    color: var(--cpd-color-text-primary);
+    font: var(--cpd-font-body-md-regular);
+}
+.mx_ConstructShare textarea {
+    resize: vertical;
+}
+.mx_ConstructShare label,
+.mx_ConstructModels label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cpd-space-1x);
+    max-width: 65ch;
+    font: var(--cpd-font-body-md-medium);
+}
+.mx_ConstructShare label {
+    margin-top: var(--cpd-space-4x);
+}
+.mx_ConstructShare_problems {
+    margin: var(--cpd-space-4x) 0 0;
+    padding-left: var(--cpd-space-5x);
+    color: var(--cpd-color-text-critical-primary);
+}
+
+.mx_ConstructModels {
+    height: min(620px, calc(100vh - 290px));
+    margin-top: var(--cpd-space-4x);
+}
+.mx_ConstructModels_role {
+    margin: 0 0 var(--cpd-space-6x);
+    padding: 0;
+    border: 0;
+}
+.mx_ConstructModels_role legend {
+    padding: 0;
+    font: var(--cpd-font-body-lg-semibold);
+}
+.mx_ConstructModels_role > div,
+.mx_ConstructModels_role > form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--cpd-space-3x);
+    margin: var(--cpd-space-3x) 0;
+}
+.mx_ConstructModels_role label {
+    min-width: 200px;
+}
+.mx_ConstructModels_providers {
+    max-width: 65ch;
+    margin: var(--cpd-space-3x) 0 0;
+    padding: 0;
+    list-style: none;
+}
+.mx_ConstructModels_providers li {
+    display: flex;
+    align-items: center;
+    gap: var(--cpd-space-2x);
+    padding: var(--cpd-space-2x) 0;
+    border-top: 1px solid var(--cpd-color-border-interactive-secondary);
+}
+.mx_ConstructModels_providers li > span {
+    flex: 1;
 }

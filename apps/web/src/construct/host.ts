@@ -24,7 +24,7 @@ interface HostEvents {
     "update": AppUpdate;
 }
 
-type ShellAction = "ready" | "reload" | "setup" | "askForKey" | "startUpdater" | "checkForUpdate" | "installUpdate";
+type ShellAction = "ready" | "reload" | "setup" | "startUpdater" | "checkForUpdate" | "installUpdate";
 
 type Pending = { resolve: (value: any) => void; reject: (error: Error) => void };
 
@@ -68,6 +68,11 @@ class Host {
     /** Tells the window itself to do something. */
     public tellShell(action: ShellAction): void {
         this.channel?.postMessage({ method: `shell.${action}` });
+    }
+
+    /** Has the window ask the user for a provider's key, or forget it. The key itself never comes to this page. */
+    public changeKey(action: "askForKey" | "forgetKey", provider: string): void {
+        this.channel?.postMessage({ method: `shell.${action}`, params: { provider } });
     }
 
     /** Listens for an event. Returns a function that stops listening. */

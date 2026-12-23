@@ -654,6 +654,8 @@
     "console_scam_warning": "If someone told you to copy/paste something here, there is a high likelihood you're being scammed!",
     "console_wait": "Wait!",
     "construct": {
+        "agent_models": "Choose which AI models agents use",
+        "browse_recipes": "Get features that other people thought of",
         "changes": "See and undo what has been changed in this client",
         "summon": "Summon an agent to help in this chat or change this client",
         "theme": "Make or get themes"

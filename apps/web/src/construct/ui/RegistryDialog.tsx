@@ -13,6 +13,9 @@ import BaseDialog from "../../components/views/dialogs/BaseDialog";
 import { agents } from "../agents";
 import { features } from "../features";
 import { host } from "../host";
+import { ModelsPanel } from "./ModelsPanel";
+import { RecipesPanel } from "./RecipesPanel";
+import { ShareRecipe } from "./ShareRecipe";
 import { type FileChange, type Registry, type RegistryEntry, type UpdateCheck } from "../protocol";
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -111,6 +114,7 @@ function FeatureSwitch({ id }: { id: string }): JSX.Element | null {
 
 function EntryDetails({ entry, onChanged }: { entry: RegistryEntry; onChanged: () => void }): JSX.Element {
     const [state, setState] = useState<"idle" | "confirm" | "working" | "reload">("idle");
+    const [sharing, setSharing] = useState(false);
     const [error, setError] = useState<string>();
     const removed = entry.state === "removed";
     const files = filesOf(entry);
@@ -157,6 +161,7 @@ function EntryDetails({ entry, onChanged }: { entry: RegistryEntry; onChanged: (
         ),
     };
 
+    if (sharing) return <ShareRecipe entry={entry} onBack={() => setSharing(false)} />;
     return (
         <section className="mx_ConstructRegistry_details" aria-label={entry.name}>
             <h2>{entry.name}</h2>
@@ -164,10 +169,20 @@ function EntryDetails({ entry, onChanged }: { entry: RegistryEntry; onChanged: (
                 {removed ? "Removed" : "Added"} {formatDate(entry.changes.at(removed ? -1 : 0)!.date)} ·{" "}
                 {plural(entry.changes.length, "commit")} · {plural(files.length, "file")}
             </p>
+            {entry.recipe && <p className="mx_ConstructRegistry_meta">Built from a recipe</p>}
             {entry.prompt && <blockquote>/summon {entry.prompt}</blockquote>}
             {!removed && <FeatureSwitch id={entry.id} />}
             {entry.summary && <p className="mx_ConstructRegistry_summary">{entry.summary}</p>}
-            {entry.kind !== "core" && <div className="mx_ConstructRegistry_controls">{controls[state]}</div>}
+            {entry.kind !== "core" && (
+                <div className="mx_ConstructRegistry_controls">
+                    {state === "idle" && entry.kind === "feature" && !removed && !entry.recipe && (
+                        <Button size="md" kind="secondary" onClick={() => setSharing(true)}>
+                            Share as a recipe
+                        </Button>
+                    )}
+                    {controls[state]}
+                </div>
+            )}
             {error && <p role="alert">{error}</p>}
             <h3>Files</h3>
             <div className="mx_ConstructRegistry_files">
@@ -240,7 +255,13 @@ function ElementDetails({ registry, onLeave }: { registry: Registry; onLeave: ()
     );
 }
 
+export type ConstructTab = "changes" | "recipes" | "models";
+
+const TABS: Record<ConstructTab, string> = { changes: "Changes", recipes: "Recipes", models: "Models" };
+
 interface RegistryDialogProps {
+    /** Which part to open. */
+    tab?: ConstructTab;
     /** The entry to show first. */
     entryId?: string;
     onFinished: () => void;
@@ -249,7 +270,7 @@ interface RegistryDialogProps {
 const BASE = "element";
 
 /** Everything changed over base Element, as a line of changes growing out of it. */
-export function RegistryDialog({ entryId, onFinished }: RegistryDialogProps): JSX.Element {
+function Changes({ entryId, onFinished }: Omit<RegistryDialogProps, "tab">): JSX.Element {
     const [registry, setRegistry] = useState<Registry | Error>();
     const [selected, setSelected] = useState(entryId);
     useSyncExternalStore(features.subscribe, () => allSwitches());
@@ -257,51 +278,60 @@ export function RegistryDialog({ entryId, onFinished }: RegistryDialogProps): JS
     const load = useCallback(() => void host.call("registry.read").then(setRegistry, setRegistry), []);
     useEffect(load, [load]);
 
-    let content: ReactNode = <p role="status">Reading the change history…</p>;
-    if (registry instanceof Error) {
-        content = <p role="alert">{registry.message}</p>;
-    } else if (registry) {
-        const newestFirst = [...registry.entries].reverse();
-        const current = selected ?? newestFirst[0]?.id ?? BASE;
-        const entry = registry.entries.find(({ id }) => id === current);
-        const node = (id: string, name: string, note: string, state: string): JSX.Element => (
-            <li key={id} data-state={state}>
-                <button
-                    type="button"
-                    className={classNames({ mx_ConstructRegistry_current: id === current })}
-                    aria-current={id === current}
-                    onClick={() => setSelected(id)}
-                >
-                    {name}
-                    <small>{note}</small>
-                </button>
-            </li>
-        );
-        const stateOf = ({ id, state }: RegistryEntry): string =>
-            state === "removed" ? "removed" : features.get(id) && !features.isOn(id) ? "off" : "on";
-        content = (
-            <div className="mx_ConstructRegistry_columns">
-                <ol className="mx_ConstructRegistry_graph" aria-label="Changes, newest first">
-                    {newestFirst.map((e) => {
-                        const state = stateOf(e);
-                        const note =
-                            state === "on" ? formatDate(e.changes[0].date) : state === "off" ? "Off" : "Removed";
-                        return node(e.id, e.name, note, state);
-                    })}
-                    {node(BASE, `Element ${registry.base.tag}`, "Base", "base")}
-                </ol>
-                {entry ? (
-                    <EntryDetails key={entry.id} entry={entry} onChanged={load} />
-                ) : (
-                    <ElementDetails registry={registry} onLeave={onFinished} />
-                )}
-            </div>
-        );
-    }
+    if (registry instanceof Error) return <p role="alert">{registry.message}</p>;
+    if (!registry) return <p role="status">Reading the change history…</p>;
+    const newestFirst = [...registry.entries].reverse();
+    const current = selected ?? newestFirst[0]?.id ?? BASE;
+    const entry = registry.entries.find(({ id }) => id === current);
+    const node = (id: string, name: string, note: string, state: string): JSX.Element => (
+        <li key={id} data-state={state}>
+            <button
+                type="button"
+                className={classNames({ mx_ConstructRegistry_current: id === current })}
+                aria-current={id === current}
+                onClick={() => setSelected(id)}
+            >
+                {name}
+                <small>{note}</small>
+            </button>
+        </li>
+    );
+    const stateOf = ({ id, state }: RegistryEntry): string =>
+        state === "removed" ? "removed" : features.get(id) && !features.isOn(id) ? "off" : "on";
+    return (
+        <div className="mx_ConstructRegistry_columns">
+            <ol className="mx_ConstructRegistry_graph" aria-label="Changes, newest first">
+                {newestFirst.map((e) => {
+                    const state = stateOf(e);
+                    const note = state === "on" ? formatDate(e.changes[0].date) : state === "off" ? "Off" : "Removed";
+                    return node(e.id, e.name, note, state);
+                })}
+                {node(BASE, `Element ${registry.base.tag}`, "Base", "base")}
+            </ol>
+            {entry ? (
+                <EntryDetails key={entry.id} entry={entry} onChanged={load} />
+            ) : (
+                <ElementDetails registry={registry} onLeave={onFinished} />
+            )}
+        </div>
+    );
+}
 
+/** The window behind the rabbit: what was changed, what others came up with, and which models do the work. */
+export function RegistryDialog({ tab = "changes", entryId, onFinished }: RegistryDialogProps): JSX.Element {
+    const [current, setCurrent] = useState(tab);
     return (
         <BaseDialog className="mx_ConstructRegistry" title="Construct" onFinished={onFinished} fixedWidth={false}>
-            {content}
+            <nav className="mx_ConstructTabs" aria-label="Construct">
+                {(Object.keys(TABS) as ConstructTab[]).map((id) => (
+                    <button key={id} type="button" aria-current={id === current} onClick={() => setCurrent(id)}>
+                        {TABS[id]}
+                    </button>
+                ))}
+            </nav>
+            {current === "changes" && <Changes entryId={entryId} onFinished={onFinished} />}
+            {current === "recipes" && <RecipesPanel onLeave={onFinished} />}
+            {current === "models" && <ModelsPanel />}
         </BaseDialog>
     );
 }

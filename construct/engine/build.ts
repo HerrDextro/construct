@@ -10,6 +10,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { ROOT, STATE_DIR } from "./git.ts";
+import { readRecipes } from "./recipe-list.ts";
 import { writeConfig } from "./themes.ts";
 
 const WEB = path.join(ROOT, "apps/web");
@@ -82,8 +83,13 @@ export const typecheck = async (): Promise<void> => {
 export const test = async (): Promise<void> => {
     await Promise.all([
         runNode("Tests", [path.join(WEB, "node_modules/vitest/vitest.mjs"), "run", "src/construct"], WEB),
-        runNode("Engine tests", ["--test", path.join(ROOT, "construct/engine/engine.test.ts")], ROOT),
+        runNode("Engine tests", ["--test", path.join(ROOT, "construct/engine/*.test.ts")], ROOT),
     ]);
+};
+
+/** Runs one test file of the web app. */
+export const testFile = async (file: string): Promise<void> => {
+    await runNode("Test", [path.join(WEB, "node_modules/vitest/vitest.mjs"), "run", file], WEB);
 };
 
 /** Builds the web app into a directory of its own and returns that build's name. Does not make it current. */
@@ -106,6 +112,8 @@ export async function buildWeb(): Promise<string> {
             { CONSTRUCT_BUILD_DIR: outputPath, CI_PACKAGE: "1" },
         );
         await writeConfig(outputPath);
+        // For when the client cannot reach the newest list.
+        await fs.writeFile(path.join(outputPath, "recipes.json"), JSON.stringify({ recipes: await readRecipes() }));
         await fs.cp(path.join(ROOT, "construct/assets"), path.join(outputPath, "construct"), { recursive: true });
     } catch (error) {
         await fs.rm(outputPath, { recursive: true, force: true });

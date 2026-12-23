@@ -35,6 +35,8 @@ export interface RegistryEntry {
     summary: string;
     /** What was typed after /summon, if that is how it was made. */
     prompt?: string;
+    /** The recipe it was built from, if someone else thought of it. */
+    recipe?: string;
     state: "active" | "removed";
     changes: Change[];
 }
@@ -49,7 +51,7 @@ export interface Registry {
 
 const FIELD = "\x1f";
 const RECORD = "\x1e";
-const TRAILERS = ["Feature", "Name", "Prompt", "Removes", "Restores"] as const;
+const TRAILERS = ["Feature", "Name", "Prompt", "Recipe", "Removes", "Restores"] as const;
 type Trailer = (typeof TRAILERS)[number];
 
 interface Commit extends Change {
@@ -130,6 +132,7 @@ export function groupCommits(commits: Commit[]): RegistryEntry[] {
             name: trailers.Name ?? change.subject,
             summary: prose(body),
             prompt: trailers.Prompt,
+            recipe: trailers.Recipe,
             state: "active",
             changes: [change],
         });

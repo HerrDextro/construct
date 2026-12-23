@@ -9,9 +9,12 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { NeedsKeyError, runBuilder, runTalker, prompt } from "./agent.ts";
+import { checked } from "../../apps/web/src/construct/recipes/recipe.ts";
+import { canContinue, runBuilder, runTalker, prompt } from "./agent.ts";
 import { activate, buildPackages, buildWeb, StepError, test, typecheck } from "./build.ts";
 import { dirtyFiles, git, requireClean, STATE_DIR } from "./git.ts";
+import { NeedsKeyError } from "./models.ts";
+import { asRequest, type Recipe, review } from "./recipes.ts";
 import { readRegistry, type RegistryEntry } from "./registry.ts";
 import { constructRelease, elementRelease, hasConstructRelease, type Incoming, mergeRelease } from "./update.ts";
 
@@ -36,8 +39,16 @@ export interface Job {
     needsKey?: boolean;
     featureId?: string;
     startedAt: number;
-    /** Claude Code session to continue when the user replies to a build. */
+    /** Conversation to continue when the user replies to a build. */
     sessionId?: string;
+    /** Set when it follows a recipe. Everything said in it from then on may be influenced by who wrote that. */
+    recipe?: Recipe;
+    /** Set while it waits for the user to say whether these are all right. */
+    concerns?: string[];
+    /** Concerns the user said are all right. */
+    accepted?: string[];
+    /** The finished work that is waiting for that. */
+    held?: { stash: string; report: BuildReport };
 }
 
 export interface RoomContext {
@@ -89,6 +100,16 @@ const MAX_FIX_ATTEMPTS = 2;
 const JOBS_FILE = path.join(STATE_DIR, "jobs.json");
 const LOCK_FILE = path.join(STATE_DIR, "build.lock");
 
+/** Thrown when something should not be used before the user has agreed to it. */
+class ConcernsError extends Error {
+    public readonly concerns: string[];
+
+    public constructor(concerns: string[]) {
+        super("Someone has to look at this first.");
+        this.concerns = concerns;
+    }
+}
+
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 /** Read through a function because TypeScript assumes a status cannot change while awaiting. */
 const wasStopped = (job: Job): boolean => job.status === "stopped";
@@ -99,8 +120,10 @@ async function commit(subject: string, body: string, trailers: Record<string, st
     const lines = Object.entries(trailers)
         .filter(([, value]) => value)
         .map(([key, value]) => `Construct-${key}: ${oneLine(value!)}`);
+    // The body is written by an agent, and must not be able to add such lines of its own.
+    const prose = body.replace(/^(?=Construct-\w+:)/gim, "> ").trim();
     await git(["add", "--all"]);
-    await git(["commit", "--quiet", "--file=-"], `${oneLine(subject)}\n\n${body.trim()}\n\n${lines.join("\n")}\n`);
+    await git(["commit", "--quiet", "--file=-"], `${oneLine(subject)}\n\n${prose}\n\n${lines.join("\n")}\n`);
 }
 
 /** Runs every check and builds, returning the new build's name. Reports all failures at once, not just the first. */
@@ -178,6 +201,62 @@ export class Jobs {
         this.stops.get(id)?.();
         this.jobs.delete(id);
         this.save();
+    }
+
+    /** Has an agent build a feature from someone else's description of it. */
+    public async addRecipe(given: unknown): Promise<Job> {
+        const recipe = checked(given);
+        const existing = (await readRegistry()).entries.find(({ id }) => id === recipe.id);
+        if (existing) {
+            throw new Error(
+                existing.state === "removed"
+                    ? `You had "${existing.name}" before. Put it back from the list of changes.`
+                    : `You already have "${existing.name}".`,
+            );
+        }
+        const job: Job = {
+            id: randomUUID(),
+            kind: "build",
+            title: recipe.name,
+            status: "running",
+            messages: [{ from: "you", text: `Build the recipe "${recipe.name}"` }],
+            startedAt: Date.now(),
+            featureId: recipe.id,
+            recipe,
+        };
+        this.jobs.set(job.id, job);
+        this.start(job, () => this.build(job, asRequest(recipe)));
+        return job;
+    }
+
+    /** Uses or throws away work that was held back because of concerns. */
+    public settle(id: string, use: boolean): void {
+        const job = this.get(id);
+        const { held, concerns = [], accepted = [] } = job;
+        if (!held) throw new Error("There is nothing waiting for an answer.");
+        job.messages.push({ from: "you", text: use ? "Use it anyway" : "Throw it away" });
+        Object.assign(job, { held: undefined, concerns: undefined });
+        if (!use) {
+            this.finish(job, "It's gone, and your client is unchanged.", { status: "stopped", accepted: undefined });
+            void dropStash(held.stash);
+            return;
+        }
+        job.accepted = [...accepted, ...concerns];
+        this.start(job, async () => {
+            let taken = false;
+            try {
+                await this.changing(job, async () => {
+                    await git(["stash", "apply", "--quiet", held.stash]);
+                    await dropStash(held.stash);
+                    taken = true;
+                    await this.complete(job, held.report, job.messages[0].text);
+                });
+            } catch (error) {
+                if (taken) throw error;
+                // Something else was in the way, so it can be tried again.
+                this.finish(job, messageOf(error), { status: "waiting", held, concerns, accepted });
+            }
+        });
     }
 
     /** Takes a feature's code out, or puts it back, as a new commit. History is never rewritten. */
@@ -317,28 +396,77 @@ export class Jobs {
     }
 
     private build(job: Job, request: string): Promise<void> {
+        return this.changing(job, async () => {
+            const report = await this.runBuilder(job, request);
+            if (report.status === "question" || (await dirtyFiles()).length === 0) {
+                // One that turned down a recipe may have started on it first.
+                if (job.recipe) await this.shelve(job);
+                return this.finish(job, report.message, { status: report.status === "question" ? "waiting" : "done" });
+            }
+            await this.complete(job, report, request, () => this.inspect(job));
+        });
+    }
+
+    /** Checks, builds and keeps what is in the checkout. `before` runs first and can hold it back. */
+    private async complete(
+        job: Job,
+        report: BuildReport,
+        request: string,
+        before?: () => Promise<void>,
+    ): Promise<void> {
+        let build;
+        try {
+            await before?.();
+            build = await this.verifyWithFixes(job);
+        } catch (error) {
+            if (!(error instanceof ConcernsError)) throw error;
+            return this.hold(job, report, error.concerns);
+        }
+        const { recipe } = job;
+        const featureId = job.featureId ?? report.featureId;
+        const name = recipe?.name ?? report.name;
+        const isNew = !(await readRegistry()).entries.some((entry) => entry.id === featureId);
+        await commit(isNew ? `Add ${name}` : `Change ${name}`, report.summary, {
+            Feature: featureId,
+            Name: name,
+            // Of a recipe only the name: it is somebody else's text, and too long for one line.
+            ...(recipe ? { Recipe: recipe.id } : { Prompt: request }),
+        });
+        await activate(build);
+        this.finish(job, report.message, { needsReload: true, featureId });
+    }
+
+    /** Keeps finished work out of the client until the user has seen what is odd about it. */
+    private async hold(job: Job, report: BuildReport, concerns: string[]): Promise<void> {
+        await git(["stash", "push", "--include-untracked", "--quiet", "-m", `construct: ${job.title}, to be checked`]);
+        const stash = (await git(["rev-parse", "stash@{0}"])).trim();
+        const text =
+            "It's built, but not in your client yet. The agent that checked it wants you to know this first. " +
+            "If any of it isn't what you expected, throw it away.";
+        this.finish(job, text, { status: "waiting", concerns, held: { stash, report } });
+    }
+
+    /** Looks over code that came out of a recipe. Has to happen before any of it runs, so also before its tests. */
+    private async inspect(job: Job): Promise<void> {
+        if (!job.recipe) return;
+        this.update(job, { step: "Having the code checked" });
+        const concerns = await review(job.recipe, job.accepted ?? []);
+        if (wasStopped(job)) throw new Error("Stopped.");
+        if (concerns.length > 0) throw new ConcernsError(concerns);
+    }
+
+    /** Does something with the checkout, leaving it as it was if that fails. */
+    private changing(job: Job, work: () => Promise<void>): Promise<void> {
         return this.exclusive(async () => {
             if (wasStopped(job)) return;
             await requireClean();
             try {
-                const report = await this.runBuilder(job, request);
-                if (report.status === "question" || (await dirtyFiles()).length === 0) {
-                    return this.finish(job, report.message, {
-                        status: report.status === "question" ? "waiting" : "done",
-                    });
-                }
-                const build = await this.verifyWithFixes(job);
-                const featureId = job.featureId ?? report.featureId;
-                const isNew = !(await readRegistry()).entries.some((entry) => entry.id === featureId);
-                await commit(isNew ? `Add ${report.name}` : `Change ${report.name}`, report.summary, {
-                    Feature: featureId,
-                    Name: report.name,
-                    Prompt: request,
-                });
-                await activate(build);
-                this.finish(job, report.message, { needsReload: true, featureId });
+                await work();
             } catch (error) {
-                if (error instanceof NeedsKeyError) throw error;
+                if (error instanceof NeedsKeyError) {
+                    await this.shelve(job);
+                    throw error;
+                }
                 throw new Error(messageOf(error) + (await this.shelve(job)));
             } finally {
                 if (wasStopped(job)) await this.shelve(job);
@@ -347,7 +475,14 @@ export class Jobs {
     }
 
     private async runBuilder(job: Job, input: string): Promise<BuildReport> {
-        const run = runBuilder<BuildReport>(input, BUILD_SCHEMA, (step) => this.update(job, { step }), job.sessionId);
+        const resume = job.sessionId && canContinue(job.sessionId) ? job.sessionId : undefined;
+        const run = runBuilder<BuildReport>({
+            input: resume ? input : withHistory(job, input),
+            schema: BUILD_SCHEMA,
+            onStep: (step) => this.update(job, { step }),
+            resume,
+            trust: job.recipe ? "stranger" : "user",
+        });
         this.stops.set(job.id, run.stop);
         const { output, sessionId } = await run.result;
         job.sessionId = sessionId;
@@ -363,6 +498,7 @@ export class Jobs {
             } catch (error) {
                 if (attempt >= MAX_FIX_ATTEMPTS || !(error instanceof StepError)) throw error;
                 await this.runBuilder(job, `That does not pass yet. Fix it.\n\n${error.output}`);
+                await this.inspect(job);
             }
         }
     }
@@ -408,6 +544,20 @@ export class Jobs {
         const builds = this.list().filter((job) => job.kind === "build");
         fs.writeFileSync(JOBS_FILE, JSON.stringify(builds.slice(-20)));
     }
+}
+
+/** What was said before, for a builder that was not there. Happens after choosing another provider. */
+function withHistory(job: Job, input: string): string {
+    const before = job.messages.slice(0, -1);
+    if (before.length === 0) return input;
+    const said = before.map(({ from, text }) => `${from === "you" ? "User" : "You"}: ${text}`).join("\n\n");
+    const recipe = job.recipe && !input.includes("<recipe") ? `${asRequest(job.recipe)}\n\n` : "";
+    return `${recipe}Earlier in this conversation:\n\n${said}\n\nNow: ${input}`;
+}
+
+async function dropStash(sha: string): Promise<void> {
+    const index = (await git(["stash", "list", "--format=%H"])).split("\n").indexOf(sha);
+    if (index >= 0) await git(["stash", "drop", "--quiet", `stash@{${index}}`]);
 }
 
 function isAlive(pid: number): boolean {

@@ -22,7 +22,7 @@ internal sealed class Engine(Action<string> onMessage, Action onExit)
         }
     }
 
-    /// <summary>Lets the running engine finish and exit, so that the next request starts one with the new key.</summary>
+    /// <summary>Lets the running engine finish and exit, so that the next request starts one with the new keys.</summary>
     public void Restart()
     {
         lock (gate)
@@ -35,7 +35,6 @@ internal sealed class Engine(Action<string> onMessage, Action onExit)
     private Process Start()
     {
         var utf8 = new UTF8Encoding(false);
-        var key = ApiKey.Load();
         var started = new Process
         {
             StartInfo = new ProcessStartInfo("node")
@@ -51,9 +50,16 @@ internal sealed class Engine(Action<string> onMessage, Action onExit)
             },
             EnableRaisingEvents = true,
         };
-        if (key != null) started.StartInfo.Environment["ANTHROPIC_API_KEY"] = key;
+        started.StartInfo.Environment["CONSTRUCT_KEYS"] = Keys.Load().ToJsonString();
         started.OutputDataReceived += (_, e) => { if (!string.IsNullOrEmpty(e.Data)) onMessage(e.Data); };
-        started.Exited += (_, _) => onExit();
+        started.Exited += (_, _) =>
+        {
+            // One that was replaced and then finished its work has answered everything it was asked. Reporting it would
+            // make the page give up on what it has already asked the new one.
+            bool replaced;
+            lock (gate) replaced = process != started;
+            if (!replaced || started.ExitCode != 0) onExit();
+        };
         started.Start();
         started.BeginOutputReadLine();
         return started;

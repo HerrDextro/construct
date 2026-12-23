@@ -10,16 +10,10 @@ import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { ROOT, STATE_DIR } from "./git.ts";
-
-/** Which model does what. Kept in a file of its own so it can be changed without touching code. */
-interface AgentConfig {
-    model: string;
-    effort: string;
-}
-
-const agentConfig = (role: "chat" | "build"): AgentConfig =>
-    JSON.parse(readFileSync(path.join(ROOT, "construct/agents.json"), "utf8"))[role];
+import { ROOT } from "./git.ts";
+import { canResume, runLoop } from "./loop.ts";
+import { accountFor, type Account, NeedsKeyError } from "./models.ts";
+import { builderTools, type Trust } from "./tools.ts";
 
 /** Loads one of the prompts in construct/prompts. */
 export const prompt = (name: string): string =>
@@ -31,35 +25,12 @@ export interface AgentRun<T> {
 }
 
 interface RunOptions {
-    role: "chat" | "build";
+    account: Account;
     /** The user turn, passed on stdin so that nothing in it is ever parsed as a flag. */
     input: string;
     schema: object;
     args: string[];
     onStep?: (step: string) => void;
-}
-
-/** Thrown when there is no working account to run agents with, so that the page can offer to add one. */
-export class NeedsKeyError extends Error {
-    public constructor(message = "Agents run on Claude, so they need an Anthropic API key.") {
-        super(message);
-    }
-}
-
-/**
- * Agents run on an API key. The exception is `.construct/local.json` with `{"useClaudeCodeLogin": true}`, for people
- * working on Construct itself with their own Claude Code. Anthropic does not allow products to run on their users'
- * Claude subscriptions, so the app never offers this, and the file is never committed or shipped.
- */
-function requireAccount(): void {
-    if (process.env.ANTHROPIC_API_KEY) return;
-    try {
-        const local = JSON.parse(readFileSync(path.join(STATE_DIR, "local.json"), "utf8"));
-        if (local.useClaudeCodeLogin === true) return;
-    } catch {
-        // no local settings
-    }
-    throw new NeedsKeyError();
 }
 
 function claudePath(): string {
@@ -90,17 +61,14 @@ function describeTool(name: string, input: Record<string, unknown>): string | un
 }
 
 /** Runs Claude Code headless, and returns its structured answer. */
-function run<T>({ role, input, schema, args, onStep }: RunOptions): AgentRun<T> {
-    requireAccount();
-    const { model, effort } = agentConfig(role);
+function runClaude<T>({ account, input, schema, args, onStep }: RunOptions): AgentRun<T> {
     const child: ChildProcess = spawn(
         claudePath(),
         [
             "-p",
             "--model",
-            model,
-            "--effort",
-            effort,
+            account.model,
+            ...(account.effort ? ["--effort", account.effort] : []),
             "--output-format",
             "stream-json",
             "--verbose",
@@ -112,7 +80,12 @@ function run<T>({ role, input, schema, args, onStep }: RunOptions): AgentRun<T> 
             "none",
             ...args,
         ],
-        { cwd: ROOT, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] },
+        {
+            cwd: ROOT,
+            windowsHide: true,
+            stdio: ["pipe", "pipe", "pipe"],
+            env: { ...process.env, ...(account.key ? { ANTHROPIC_API_KEY: account.key } : {}) },
+        },
     );
 
     const result = new Promise<{ output: T; sessionId: string }>((resolve, reject) => {
@@ -164,49 +137,107 @@ function run<T>({ role, input, schema, args, onStep }: RunOptions): AgentRun<T> 
     return { result, stop: () => child.kill() };
 }
 
+/** Runs any other model in Construct's own loop. */
+function runOther<T>(options: Omit<Parameters<typeof runLoop>[0], "signal">): AgentRun<T> {
+    const controller = new AbortController();
+    return { result: runLoop<T>({ ...options, signal: controller.signal }), stop: () => controller.abort() };
+}
+
 /**
  * An agent that can only talk. Room messages are written by other people, so whatever reads them gets no tools, no
  * settings and no access to this checkout: there is nothing for a malicious message to make it do. Nothing is saved
  * to disk either, since the messages may be from an encrypted room.
  */
 export function runTalker<T>(systemPrompt: string, input: string, schema: object): AgentRun<T> {
-    return run<T>({
-        role: "chat",
+    const account = accountFor("chat");
+    if (account.api !== "anthropic") {
+        return runOther({ account, system: systemPrompt, input, schema, tools: [], remember: false });
+    }
+    return runClaude<T>({
+        account,
         input,
         schema,
         args: ["--tools", "", "--setting-sources", "", "--no-session-persistence", "--system-prompt", systemPrompt],
     });
 }
 
-/** An agent that edits this checkout. Only ever given what the user typed themselves, never room messages. */
-export function runBuilder<T>(
-    input: string,
-    schema: object,
-    onStep: (step: string) => void,
-    resume?: string,
-): AgentRun<T> {
-    return run<T>({
-        role: "build",
+const CHANGE_CLIENT = [
+    "--setting-sources",
+    "project",
+    "--permission-mode",
+    "acceptEdits",
+    "--tools",
+    "Read,Edit,Write,Glob,Grep,Bash",
+    "--allowedTools",
+    "Bash(pnpm construct check)",
+    "Bash(pnpm vitest run *)",
+    "Bash(git diff *)",
+    "Bash(git log *)",
+    "Bash(git show *)",
+    "Bash(git status *)",
+];
+
+/** Without commands, project settings or edits anywhere else. See isOpenToRecipes, which is checked again afterwards. */
+const FOLLOW_RECIPE = [
+    "--setting-sources",
+    "",
+    "--permission-mode",
+    "manual",
+    "--tools",
+    "Read,Edit,Write,Glob,Grep",
+    "--allowedTools",
+    "Edit(apps/web/src/**)",
+];
+
+/** Whether a builder's earlier conversation can go on, which it cannot after changing to another kind of provider. */
+export function canContinue(sessionId: string): boolean {
+    const { api } = accountFor("build");
+    return api === "anthropic" ? sessionId.startsWith("claude:") : canResume(sessionId, api);
+}
+
+interface BuilderOptions {
+    input: string;
+    schema: object;
+    onStep: (step: string) => void;
+    resume?: string;
+    trust: Trust;
+}
+
+/**
+ * An agent that edits this checkout. Only ever given what the user typed themselves, never room messages. What it gets
+ * from a recipe was written by someone else, so then it can edit the client but not run anything.
+ */
+export function runBuilder<T>({ input, schema, onStep, resume, trust }: BuilderOptions): AgentRun<T> {
+    const account = accountFor("build");
+    const system = prompt(trust === "user" ? "builder" : "recipe-builder");
+    if (account.api !== "anthropic") {
+        const guide = readFileSync(path.join(ROOT, "CONSTRUCT.md"), "utf8");
+        const everything = `${system}\n\nCONSTRUCT.md says:\n\n${guide}`;
+        return runOther({
+            account,
+            system: everything,
+            input,
+            schema,
+            tools: builderTools(trust),
+            onStep,
+            remember: true,
+            resume,
+        });
+    }
+    const run = runClaude<T>({
+        account,
         input,
         schema,
         onStep,
         args: [
-            "--setting-sources",
-            "project",
             "--append-system-prompt",
-            prompt("builder"),
-            "--permission-mode",
-            "acceptEdits",
-            "--tools",
-            "Read,Edit,Write,Glob,Grep,Bash",
-            "--allowedTools",
-            "Bash(pnpm construct check)",
-            "Bash(pnpm vitest run *)",
-            "Bash(git diff *)",
-            "Bash(git log *)",
-            "Bash(git show *)",
-            "Bash(git status *)",
-            ...(resume ? ["--resume", resume] : []),
+            system,
+            ...(resume ? ["--resume", resume.replace("claude:", "")] : []),
+            ...(trust === "user" ? CHANGE_CLIENT : FOLLOW_RECIPE),
         ],
     });
+    return {
+        ...run,
+        result: run.result.then(({ output, sessionId }) => ({ output, sessionId: `claude:${sessionId}` })),
+    };
 }

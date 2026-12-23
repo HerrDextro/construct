@@ -133,7 +133,15 @@ internal sealed class MainWindow : Form
                 if (updater.Install()) Quit();
                 break;
             case "shell.askForKey":
-                BeginInvoke(() => { if (ApiKey.Ask(this)) { engine.Restart(); Post("""{"event":"key-saved"}"""); } });
+                var provider = JsonNode.Parse(json)?["params"]?["provider"]?.GetValue<string>() ?? "anthropic";
+                BeginInvoke(() => { if (Keys.Ask(this, provider)) KeysChanged(); });
+                break;
+            case "shell.forgetKey":
+                if (JsonNode.Parse(json)?["params"]?["provider"]?.GetValue<string>() is { } unwanted)
+                {
+                    Keys.Forget(unwanted);
+                    KeysChanged();
+                }
                 break;
             default:
                 if (Paths.Repo == null)
@@ -148,6 +156,12 @@ internal sealed class MainWindow : Form
                 }
                 break;
         }
+    }
+
+    private void KeysChanged()
+    {
+        engine.Restart();
+        Post("""{"event":"key-saved"}""");
     }
 
     private void Post(string json)

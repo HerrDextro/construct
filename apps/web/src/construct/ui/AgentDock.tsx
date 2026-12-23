@@ -11,13 +11,13 @@ import { Button } from "@vector-im/compound-web";
 import { agents, type Notice } from "../agents";
 import { host } from "../host";
 import { type Job } from "../protocol";
-import { openRegistry } from "./openRegistry";
+import { openConstruct, openRegistry } from "./openRegistry";
 import { Prose } from "./Prose";
 
 const STATUS: Record<Job["status"], string> = {
     "running": "Working",
     "needs-room": "Working",
-    "waiting": "Has a question",
+    "waiting": "Needs you",
     "done": "Done",
     "failed": "Didn't work",
     "stopped": "Stopped",
@@ -81,9 +81,21 @@ function Actions({ job }: { job: Job }): JSX.Element | null {
     }
     if (job.needsKey) {
         return (
-            <Button size="md" onClick={() => host.tellShell("askForKey")}>
-                Add API key
+            <Button size="md" onClick={() => openConstruct("models")}>
+                Set up a model
             </Button>
+        );
+    }
+    if (job.concerns) {
+        return (
+            <>
+                <Button size="md" onClick={() => void agents.settle(job.id, false)}>
+                    Throw it away
+                </Button>
+                <Button size="md" kind="tertiary" onClick={() => void agents.settle(job.id, true)}>
+                    Use it anyway
+                </Button>
+            </>
         );
     }
     if (job.kind === "build") {
@@ -150,11 +162,18 @@ function AgentCard({ job }: { job: Job }): JSX.Element {
                     ),
                 )}
             </div>
+            {job.concerns && (
+                <ul className="mx_ConstructAgent_concerns">
+                    {job.concerns.map((concern) => (
+                        <li key={concern}>{concern}</li>
+                    ))}
+                </ul>
+            )}
             {isBusy(job) && <Progress job={job} />}
             <footer>
                 <Actions job={job} />
             </footer>
-            {!isBusy(job) && !job.needsKey && <ReplyForm job={job} />}
+            {!isBusy(job) && !job.needsKey && !job.concerns && <ReplyForm job={job} />}
         </article>
     );
 }
@@ -197,7 +216,9 @@ export function AgentDock(): JSX.Element | null {
     if (jobs.length === 0 && !notice) return null;
 
     const busy = jobs.filter(isBusy).length;
-    const summary = busy > 0 ? `${busy} working` : `${jobs.length} finished`;
+    const waiting = jobs.filter(({ status }) => status === "waiting").length;
+    const finished = busy > 0 ? `${busy} working` : `${jobs.length} finished`;
+    const summary = waiting > 0 ? `${waiting} waiting for you` : finished;
     return (
         <section className="mx_ConstructDock" aria-label="Agents">
             <button

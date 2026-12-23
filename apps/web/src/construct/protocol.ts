@@ -10,6 +10,8 @@ Please see LICENSE in the repository root for full details.
  * and does not share these types: keep the two in step.
  */
 
+import { type Recipe } from "./recipes/recipe";
+
 export interface JobMessage {
     from: "you" | "agent";
     text: string;
@@ -26,6 +28,10 @@ export interface Job {
     needsReload?: boolean;
     needsKey?: boolean;
     featureId?: string;
+    /** Set when it builds a recipe. */
+    recipe?: Recipe;
+    /** Set while it waits for the user to say whether these are all right. */
+    concerns?: string[];
     startedAt: number;
 }
 
@@ -48,6 +54,7 @@ export interface RegistryEntry {
     name: string;
     summary: string;
     prompt?: string;
+    recipe?: string;
     state: "active" | "removed";
     changes: Change[];
 }
@@ -64,6 +71,20 @@ export interface UpdateCheck {
     latest: string | null;
     conflicts: { path: string; features: string[] }[];
     notes: string[];
+}
+
+/** `chat` answers questions and checks things. `build` changes the client. */
+export type Role = "chat" | "build";
+
+export interface ModelChoice {
+    provider: string;
+    model: string;
+    effort?: string;
+}
+
+export interface ModelSettings {
+    providers: { id: string; name: string; ready: boolean; needsKey: boolean; url?: string }[];
+    roles: Record<Role, ModelChoice>;
 }
 
 /** How the app itself, rather than its engine, is doing with finding a newer release. */
@@ -89,6 +110,12 @@ export interface Methods {
     "jobs.provideRoom": { params: { id: string; room: RoomContext }; result: null };
     "jobs.stop": { params: { id: string }; result: null };
     "jobs.dismiss": { params: { id: string }; result: null };
+    "jobs.addRecipe": { params: { recipe: Recipe }; result: Job };
+    "jobs.settle": { params: { id: string; use: boolean }; result: null };
+    "recipes.draft": { params: { id: string }; result: { description: string; text: string } };
+    "models.read": { params: undefined; result: ModelSettings };
+    "models.list": { params: { provider: string }; result: string[] };
+    "models.choose": { params: { role: Role; choice: ModelChoice }; result: ModelSettings };
     "registry.read": { params: undefined; result: Registry };
     "registry.diff": { params: { sha: string; path: string }; result: string };
     "registry.setInstalled": { params: { id: string; installed: boolean }; result: null };

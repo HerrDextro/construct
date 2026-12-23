@@ -1,4 +1,4 @@
 {
-    "chat": { "model": "claude-sonnet-5-6", "effort": "high" },
-    "build": { "model": "claude-opus-5-6", "effort": "medium" }
+    "chat": { "provider": "anthropic", "model": "claude-sonnet-5-6", "effort": "high" },
+    "build": { "provider": "anthropic", "model": "claude-opus-5-6", "effort": "medium" }
 }

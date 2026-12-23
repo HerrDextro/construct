@@ -13,6 +13,8 @@ Please see LICENSE in the repository root for full details.
 import { createInterface } from "node:readline";
 
 import { Jobs, type RoomContext } from "./jobs.ts";
+import { choose, listModels, type ModelChoice, readSettings, type Role } from "./models.ts";
+import { draftRecipe } from "./recipes.ts";
 import { readDiff, readRegistry } from "./registry.ts";
 import { checkForUpdate } from "./update.ts";
 
@@ -29,6 +31,12 @@ const methods: Record<string, (params: any) => unknown> = {
     "jobs.provideRoom": ({ id, room }: { id: string; room: RoomContext }) => jobs.provideRoom(id, room),
     "jobs.stop": ({ id }: { id: string }) => jobs.stop(id),
     "jobs.dismiss": ({ id }: { id: string }) => jobs.dismiss(id),
+    "jobs.addRecipe": ({ recipe }: { recipe: unknown }) => jobs.addRecipe(recipe),
+    "jobs.settle": ({ id, use }: { id: string; use: boolean }) => jobs.settle(id, use === true),
+    "recipes.draft": ({ id }: { id: string }) => draftRecipe(id),
+    "models.read": () => readSettings(),
+    "models.list": ({ provider }: { provider: string }) => listModels(provider),
+    "models.choose": ({ role, choice }: { role: Role; choice: ModelChoice }) => choose(role, choice),
     "registry.read": () => readRegistry(),
     "registry.diff": ({ sha, path }: { sha: string; path: string }) => readDiff(sha, path),
     "registry.setInstalled": ({ id, installed }: { id: string; installed: boolean }) =>
