@@ -63,11 +63,13 @@ import { manuallyVerifyDevice } from "../components/views/dialogs/ManualDeviceKe
 import upgraderoom from "./upgraderoom/upgraderoom";
 import { emoticon } from "./emoticon";
 import { statusCommand } from "./status";
+import { constructCommands } from "../construct/commands";
 import { SDKContextClass } from "../contexts/SDKContextClass.ts";
 
 export { CommandCategories, Command };
 
 export const Commands = [
+    ...constructCommands,
     new Command({
         command: "spoiler",
         args: "<message>",

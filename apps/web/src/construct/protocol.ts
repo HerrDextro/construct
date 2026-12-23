@@ -1,0 +1,87 @@
+/*
+Copyright 2026 HerrDextro
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+/*
+ * What the page and the engine say to each other. The engine's side is construct/engine, which is a separate program
+ * and does not share these types: keep the two in step.
+ */
+
+export interface JobMessage {
+    from: "you" | "agent";
+    text: string;
+}
+
+/** One summoned agent. */
+export interface Job {
+    id: string;
+    kind: "deciding" | "chat" | "build";
+    title: string;
+    status: "running" | "needs-room" | "waiting" | "done" | "failed" | "stopped";
+    step?: string;
+    messages: JobMessage[];
+    needsReload?: boolean;
+    needsKey?: boolean;
+    featureId?: string;
+    startedAt: number;
+}
+
+export interface FileChange {
+    path: string;
+    added: number;
+    removed: number;
+}
+
+export interface Change {
+    sha: string;
+    date: string;
+    subject: string;
+    files: FileChange[];
+}
+
+export interface RegistryEntry {
+    id: string;
+    kind: "feature" | "core" | "loose";
+    name: string;
+    summary: string;
+    prompt?: string;
+    state: "active" | "removed";
+    changes: Change[];
+}
+
+export interface Registry {
+    base: { tag: string; date: string };
+    head: string;
+    entries: RegistryEntry[];
+    totals: { files: number; added: number; removed: number };
+}
+
+export interface UpdateCheck {
+    current: string;
+    latest: string | null;
+    conflicts: { path: string; features: string[] }[];
+    notes: string[];
+}
+
+export interface RoomContext {
+    roomName: string;
+    messages: { sender: string; time: string; body: string }[];
+}
+
+/** Every request the page can make, with its parameters and result. */
+export interface Methods {
+    "jobs.list": { params: undefined; result: Job[] };
+    "jobs.summon": { params: { text: string }; result: Job };
+    "jobs.reply": { params: { id: string; text: string }; result: null };
+    "jobs.provideRoom": { params: { id: string; room: RoomContext }; result: null };
+    "jobs.stop": { params: { id: string }; result: null };
+    "jobs.dismiss": { params: { id: string }; result: null };
+    "registry.read": { params: undefined; result: Registry };
+    "registry.diff": { params: { sha: string; path: string }; result: string };
+    "registry.setInstalled": { params: { id: string; installed: boolean }; result: null };
+    "update.check": { params: undefined; result: UpdateCheck };
+    "update.apply": { params: { tag: string }; result: Job };
+}

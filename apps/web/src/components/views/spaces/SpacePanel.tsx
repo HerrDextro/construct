@@ -58,6 +58,7 @@ import SettingsStore from "../../../settings/SettingsStore";
 import { SettingLevel } from "../../../settings/SettingLevel";
 import UIStore from "../../../stores/UIStore";
 import QuickSettingsButton from "./QuickSettingsButton";
+import { ConstructButton } from "../../../construct/ui/ConstructButton";
 import { useSettingValue } from "../../../hooks/useSettings";
 import IndicatorScrollbar from "../../structures/IndicatorScrollbar";
 import { useDispatcher } from "../../../hooks/useDispatcher";
@@ -469,6 +470,7 @@ const SpacePanel: React.FC = () => {
 
                         <ThreadsActivityCentre displayButtonLabel={!isPanelCollapsed} />
 
+                        <ConstructButton isPanelCollapsed={isPanelCollapsed} />
                         <QuickSettingsButton isPanelCollapsed={isPanelCollapsed} />
                     </nav>
                 </DragDropContext>

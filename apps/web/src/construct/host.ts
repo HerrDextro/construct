@@ -1,0 +1,96 @@
+/*
+Copyright 2026 HerrDextro
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+import { type Job, type Methods } from "./protocol";
+
+/** The message channel WebView2 gives a page when it runs inside the Construct app. Absent in a normal browser. */
+interface WebViewChannel {
+    postMessage(message: unknown): void;
+    addEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+}
+
+interface HostEvents {
+    /** An agent's state changed. */
+    "job": Job;
+    /** The engine stopped, so anything it was asked is lost. */
+    "engine-exit": string | undefined;
+    /** Only the client is installed, not the source and tools agents need. */
+    "engine-missing": undefined;
+    "key-saved": undefined;
+}
+
+type Pending = { resolve: (value: any) => void; reject: (error: Error) => void };
+
+/** Thrown when there is no workshop on this PC yet. */
+export class WorkshopMissingError extends Error {
+    public constructor() {
+        super("Agents need a one-time setup before they can work on this PC.");
+    }
+}
+
+/** Talks to the app this page runs in: its window, and through it the engine that runs agents and builds. */
+class Host {
+    private readonly channel?: WebViewChannel = (window as { chrome?: { webview?: WebViewChannel } }).chrome?.webview;
+    private readonly pending = new Map<number, Pending>();
+    private readonly listeners = new Map<string, Set<(data: any) => void>>();
+    private nextId = 1;
+
+    public constructor() {
+        this.channel?.addEventListener("message", ({ data }) => this.receive(data));
+    }
+
+    /** Whether this is the Construct app rather than the client opened in a normal browser. */
+    public get available(): boolean {
+        return this.channel !== undefined;
+    }
+
+    /** Asks the engine for something. */
+    public call<M extends keyof Methods>(
+        method: M,
+        ...[params]: Methods[M]["params"] extends undefined ? [] : [Methods[M]["params"]]
+    ): Promise<Methods[M]["result"]> {
+        const { channel } = this;
+        if (!channel) return Promise.reject(new Error("This only works in the Construct app."));
+        const id = this.nextId++;
+        return new Promise((resolve, reject) => {
+            this.pending.set(id, { resolve, reject });
+            channel.postMessage({ id, method, params });
+        });
+    }
+
+    /** Tells the window itself to do something. */
+    public tellShell(action: "ready" | "reload" | "setup" | "askForKey"): void {
+        this.channel?.postMessage({ method: `shell.${action}` });
+    }
+
+    /** Listens for an event. Returns a function that stops listening. */
+    public on<E extends keyof HostEvents>(event: E, listener: (data: HostEvents[E]) => void): () => void {
+        const listeners = this.listeners.get(event) ?? new Set();
+        this.listeners.set(event, listeners.add(listener));
+        return () => listeners.delete(listener);
+    }
+
+    private receive(message: { id?: number; result?: unknown; error?: string; event?: string; data?: unknown }): void {
+        if (message.event) {
+            if (message.event === "engine-exit") this.failAll(new Error("The agent engine stopped. Try again."));
+            if (message.event === "engine-missing") this.failAll(new WorkshopMissingError());
+            this.listeners.get(message.event)?.forEach((listener) => listener(message.data));
+            return;
+        }
+        const pending = this.pending.get(message.id!);
+        this.pending.delete(message.id!);
+        if (message.error !== undefined) pending?.reject(new Error(message.error));
+        else pending?.resolve(message.result);
+    }
+
+    private failAll(error: Error): void {
+        this.pending.forEach(({ reject }) => reject(error));
+        this.pending.clear();
+    }
+}
+
+export const host = new Host();

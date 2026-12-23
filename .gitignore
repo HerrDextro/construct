@@ -47,3 +47,8 @@ storybook-static
 # vitepress
 /docs/.vitepress/dist
 /docs/.vitepress/cache
+
+# Construct: builds, caches and local settings
+/.construct
+/construct/shell/bin
+/construct/shell/obj

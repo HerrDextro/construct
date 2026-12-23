@@ -233,6 +233,8 @@ async function start(): Promise<void> {
 
         // Finally, load the app. All of the other react-sdk imports are in this file which causes the skinner to
         // run on the components.
+        const { startConstruct } = await import(/* webpackChunkName: "construct" */ "../construct");
+        startConstruct();
         await loadApp(parsedUrl.params);
     } catch (err) {
         logger.error(err);

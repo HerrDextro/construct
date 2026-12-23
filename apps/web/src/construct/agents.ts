@@ -1,0 +1,174 @@
+/*
+Copyright 2026 HerrDextro
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+import { ContentHelpers, EventType, type MatrixEvent } from "matrix-js-sdk/src/matrix";
+
+import { MatrixClientPeg } from "../MatrixClientPeg";
+import { htmlSerializeFromMdIfNeeded } from "../editor/serialize";
+import { host, WorkshopMissingError } from "./host";
+import { type Job, type RoomContext } from "./protocol";
+
+/** How much of a room an agent gets to read, and only when the question needs it. */
+const CONTEXT_MESSAGES = 40;
+const CONTEXT_MESSAGE_CHARS = 2000;
+
+/** Where an agent was summoned, and so where its answer can be posted. */
+interface Origin {
+    roomId: string;
+    threadId: string | null;
+}
+
+/** A problem that stopped a summon before there was an agent to show it on. */
+export interface Notice {
+    text: string;
+    setup: boolean;
+}
+
+export interface AgentsSnapshot {
+    /** Newest first. */
+    jobs: readonly Job[];
+    expanded: boolean;
+    notice: Notice | null;
+}
+
+/** The agents summoned from this client, kept in step with the engine that runs them. */
+class Agents {
+    private snapshot: AgentsSnapshot = { jobs: [], expanded: false, notice: null };
+    private readonly origins = new Map<string, Origin>();
+    private readonly listeners = new Set<() => void>();
+
+    /** Starts listening for agents, including ones that were already running before a reload. */
+    public start(): void {
+        host.on("job", (job) => this.receive(job));
+        host.on("engine-exit", () => {
+            const jobs = this.snapshot.jobs.map((job) =>
+                job.status === "running" ? { ...job, status: "failed" as const, step: undefined } : job,
+            );
+            this.set({ jobs });
+        });
+        host.on("key-saved", () => {
+            // Pick up where it stopped for lack of a key.
+            const waiting = this.snapshot.jobs.find((job) => job.needsKey);
+            if (!waiting) return;
+            const { roomId, threadId } = this.origins.get(waiting.id) ?? { roomId: "", threadId: null };
+            this.set({ jobs: this.snapshot.jobs.filter((job) => job !== waiting) });
+            void this.summon(waiting.messages[0].text, roomId, threadId);
+        });
+        // A build that finished while the page was reloading into it needs no asking again.
+        if (sessionStorage.getItem("construct_agents_open")) void this.restore();
+    }
+
+    public getSnapshot = (): AgentsSnapshot => this.snapshot;
+
+    public subscribe = (listener: () => void): (() => void) => {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+    };
+
+    public async summon(text: string, roomId: string, threadId: string | null): Promise<void> {
+        this.set({ expanded: true, notice: null });
+        try {
+            const job = await host.call("jobs.summon", { text });
+            this.origins.set(job.id, { roomId, threadId });
+            this.receive(this.find(job.id) ?? job);
+        } catch (error) {
+            this.set({ notice: { text: (error as Error).message, setup: error instanceof WorkshopMissingError } });
+        }
+    }
+
+    public async upgrade(tag: string): Promise<void> {
+        this.set({ expanded: true });
+        this.receive(await host.call("update.apply", { tag }));
+    }
+
+    public async reply(id: string, text: string): Promise<void> {
+        await host.call("jobs.reply", { id, text });
+    }
+
+    public async stop(id: string): Promise<void> {
+        await host.call("jobs.stop", { id });
+    }
+
+    public dismiss(id: string): void {
+        this.set({ jobs: this.snapshot.jobs.filter((job) => job.id !== id) });
+        void host.call("jobs.dismiss", { id }).catch(() => {});
+    }
+
+    public setExpanded(expanded: boolean): void {
+        this.set({ expanded });
+    }
+
+    public clearNotice(): void {
+        this.set({ notice: null });
+    }
+
+    /** The name of the room an answer would be posted to, or null if there is no such room any more. */
+    public destination(id: string): string | null {
+        const origin = this.origins.get(id);
+        return (origin && MatrixClientPeg.get()?.getRoom(origin.roomId)?.name) ?? null;
+    }
+
+    /** Posts an agent's answer to the room it was summoned from, as an ordinary message from the user. */
+    public async post(id: string, text: string): Promise<void> {
+        const { roomId, threadId } = this.origins.get(id)!;
+        const html = htmlSerializeFromMdIfNeeded(text);
+        const content = html ? ContentHelpers.makeHtmlMessage(text, html) : ContentHelpers.makeTextMessage(text);
+        await MatrixClientPeg.safeGet().sendMessage(roomId, threadId, content);
+    }
+
+    private async restore(): Promise<void> {
+        const jobs = await host.call("jobs.list").catch(() => []);
+        this.set({ jobs: jobs.filter((job) => job.status === "running" || job.status === "waiting").reverse() });
+    }
+
+    private find(id: string): Job | undefined {
+        return this.snapshot.jobs.find((job) => job.id === id);
+    }
+
+    private receive(job: Job): void {
+        const others = this.snapshot.jobs;
+        const jobs = this.find(job.id) ? others.map((other) => (other.id === job.id ? job : other)) : [job, ...others];
+        this.set({ jobs });
+        if (job.status === "needs-room") void this.sendRoom(job);
+    }
+
+    private async sendRoom(job: Job): Promise<void> {
+        const origin = this.origins.get(job.id);
+        const room = origin && readRoom(origin);
+        await host.call("jobs.provideRoom", { id: job.id, room: room ?? { roomName: "", messages: [] } });
+    }
+
+    private set(change: Partial<AgentsSnapshot>): void {
+        this.snapshot = { ...this.snapshot, ...change };
+        if (this.snapshot.jobs.length > 0) sessionStorage.setItem("construct_agents_open", "1");
+        else sessionStorage.removeItem("construct_agents_open");
+        this.listeners.forEach((listener) => listener());
+    }
+}
+
+const isReadable = (event: MatrixEvent): boolean =>
+    event.getType() === EventType.RoomMessage && !event.isRedacted() && typeof event.getContent().body === "string";
+
+/** Collects the last messages of a room or thread, as this device shows them. */
+export function readRoom({ roomId, threadId }: Origin): RoomContext | null {
+    const room = MatrixClientPeg.get()?.getRoom(roomId);
+    if (!room) return null;
+    const events = threadId ? (room.getThread(threadId)?.events ?? []) : room.getLiveTimeline().getEvents();
+    return {
+        roomName: room.name,
+        messages: events
+            .filter(isReadable)
+            .slice(-CONTEXT_MESSAGES)
+            .map((event) => ({
+                sender: event.sender?.name ?? event.getSender() ?? "Unknown",
+                time: event.getDate()?.toISOString() ?? "",
+                body: event.getContent().body.slice(0, CONTEXT_MESSAGE_CHARS),
+            })),
+    };
+}
+
+export const agents = new Agents();

@@ -1,0 +1,109 @@
+# Working on Construct
+
+Construct is a Matrix client built on [Element Web](https://github.com/element-hq/element-web), plus a workshop that lets
+its user change it from inside. This file is for whoever is changing it: an agent summoned from the chat, an agent in
+T3 Code or Claude Code, or a person. [AGENTS.md](./AGENTS.md) is Element's own guide and covers code style and tests.
+
+## Where things are
+
+| Path                                | What                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------- |
+| `apps/web/src/construct/features/`  | Features, one folder each. **New ones go here.**                                |
+| `apps/web/src/construct/`           | What features stand on: toggles, `/summon`, the agent dock, the list of changes |
+| `apps/web/src/`                     | Element's app. Change it only where a feature has to hook in                    |
+| `construct/config.json`             | Element's config: name, default theme, homeserver                               |
+| `construct/themes/`                 | Colour themes, five colours per file. See its README                            |
+| `construct/agents.json`, `prompts/` | Which model does what, and what it is told                                      |
+| `construct/engine/`                 | Node process that runs agents, builds, and reads the change registry from git   |
+| `construct/shell/`                  | The Windows app: a WebView2 window, tray icon and notifications, in C#          |
+| `.construct/`                       | Builds, caches and job history. Not in git, and not to be edited by hand        |
+
+## Adding a feature
+
+Make `apps/web/src/construct/features/<id>/index.ts` and export a `Feature` called `feature` (see `features.ts`):
+
+```ts
+export const feature: Feature = {
+    id: "quiet-hours", // same as the folder
+    name: "Quiet hours",
+    description: "One sentence for the person deciding whether to have this on.",
+    start: () => {
+        // Turn it on. Return a function that turns it off and leaves nothing behind.
+        return () => {};
+    },
+};
+```
+
+The folder is found by itself, so there is no list to add it to. That is all it takes to get a switch in the list of changes (the rabbit in the side panel). The switch works at once,
+without a reload, so `start` and what it returns must work at any time, more than once. `start` runs before the user is
+logged in: `MatrixClientPeg.get()` can still be null, and must not be called until it is needed.
+
+`features/message-select` is a complete example.
+
+**Hooking into Element.** Prefer what needs no change to Element's files: the dispatcher (`dispatcher/dispatcher`),
+stores and `MatrixClientPeg` events, `SettingsStore`, module API, DOM events and CSS. When you do have to edit an Element
+file, keep it to a line or two that calls into the feature's folder, and make it do nothing while the feature is off.
+Every changed line is one that can clash with the next Element release.
+
+**Settings.** If a feature has something to adjust, keep it in the feature's own `localStorage` key and give it sensible
+defaults. For CSS, import a `.css` file from the feature, and use Element's colour tokens (`var(--cpd-color-…)`) so that
+it fits every theme.
+
+**Text.** Construct is in English only. Text in its own UI does not need Element's translation files.
+
+**Tests.** Put a `*.test.ts` next to the code, with `// @vitest-environment jsdom` as its first line if it needs a page.
+
+## Checking and building
+
+```sh
+pnpm construct check    # types and Construct's tests
+pnpm construct build    # build it and make it current; then Ctrl+R in the window
+pnpm construct          # everything else
+```
+
+Element's own tests: `cd apps/web && pnpm vitest run <path>`. From the repository root they do not run on Windows.
+
+## Committing
+
+The list of changes is read from git, not from a file. A commit appears under a feature if its message ends with these
+trailers. An agent started by `/summon` must not commit, because the engine does it. Everyone else has to add them:
+
+```
+Add quiet hours
+
+What it does and which parts of Element it touches, in a short paragraph. This is shown to the user.
+
+Construct-Feature: quiet-hours
+Construct-Name: Quiet hours
+```
+
+- Later commits to the same feature use the same `Construct-Feature`.
+- Work on Construct itself (engine, shell, list of changes) is `Construct-Feature: core`.
+- Keep one feature per commit. "Remove" in the app reverts all commits of a feature, so anything else in them goes too.
+- To remove or restore a feature, use the app or `pnpm construct remove <id>` rather than plain `git revert`.
+
+`/summon` refuses to build while there are uncommitted changes, so commit or stash when you are done.
+
+## Element releases
+
+The `upstream` branch holds Element's releases exactly as published, one commit each, and is merged into `main`. So
+`git diff upstream HEAD` is always precisely what Construct changed. Never commit anything else to `upstream`.
+`pnpm construct updates` shows whether there is a newer release and what in it clashes. `pnpm construct update <tag>`
+takes it.
+
+## How /summon keeps rooms from giving it orders
+
+Messages in a room are written by other people, and one of them could say "ignore your instructions and…". So no agent
+ever has both room messages and the ability to do something. Keep it that way:
+
+- The **router** decides between chatting and building. It only sees what the user typed after `/summon`.
+- The **chat agent** can be shown the room, but has no tools at all.
+- The **builder** can edit this repository, but is never given anything from a room.
+
+## Running it for development
+
+- `.construct/local.json` with `{"useClaudeCodeLogin": true}` makes agents use your own Claude Code login instead of an
+  API key. This is only for working on Construct yourself: Anthropic does not let products run on their users'
+  subscriptions, so the app does not offer it.
+- To run a second copy that leaves your real session alone, set `CONSTRUCT_PROFILE_DIR` to an empty folder and
+  `CONSTRUCT_PORT` to a free port. `CONSTRUCT_DEBUG_PORT` additionally lets Playwright attach with `connectOverCDP`.

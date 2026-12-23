@@ -1,0 +1,15 @@
+{
+    "compilerOptions": {
+        "target": "es2024",
+        "module": "nodenext",
+        "lib": ["es2024", "esnext.array"],
+        "types": ["node"],
+        "strict": true,
+        "noEmit": true,
+        "noUnusedLocals": true,
+        "erasableSyntaxOnly": true,
+        "allowImportingTsExtensions": true,
+        "skipLibCheck": true
+    },
+    "include": ["engine", "cli.ts"]
+}

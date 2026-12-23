@@ -10,6 +10,7 @@
     "license": "SEE LICENSE IN README.md",
     "type": "module",
     "scripts": {
+        "construct": "node construct/cli.ts",
         "i18n": "pnpm -r i18n",
         "i18n:sort": "pnpm -r i18n:sort",
         "i18n:lint": "pnpm -r i18n:lint",

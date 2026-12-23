@@ -1,0 +1,41 @@
+/*
+Copyright 2026 HerrDextro
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+import { _td } from "../languageHandler";
+import { Command } from "../slash-commands/command";
+import { CommandCategories } from "../slash-commands/interface";
+import { reject, success } from "../slash-commands/utils";
+import { agents } from "./agents";
+import { host } from "./host";
+import { openRegistry } from "./ui/openRegistry";
+
+/** The commands Construct adds to the message box. */
+export const constructCommands = [
+    new Command({
+        command: "summon",
+        args: "<anything>",
+        description: _td("construct|summon"),
+        category: CommandCategories.actions,
+        isEnabled: () => host.available,
+        runFn: function (_cli, roomId, threadId, args) {
+            if (!args?.trim()) return reject(this.getUsage());
+            void agents.summon(args.trim(), roomId, threadId);
+            return success();
+        },
+    }),
+    new Command({
+        command: "construct",
+        description: _td("construct|changes"),
+        category: CommandCategories.actions,
+        isEnabled: () => host.available,
+        hideCompletionAfterSpace: true,
+        runFn: () => {
+            openRegistry();
+            return success();
+        },
+    }),
+];

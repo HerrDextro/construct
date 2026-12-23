@@ -1,0 +1,8 @@
+{
+    "name": "Claude Dark",
+    "dark": true,
+    "background": "#262624",
+    "sidebar": "#1f1e1d",
+    "text": "#faf9f5",
+    "accent": "#d97757"
+}

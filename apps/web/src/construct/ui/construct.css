@@ -1,0 +1,404 @@
+/*
+Copyright 2026 HerrDextro
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+/* --- Space panel button --- */
+
+.mx_ConstructButton {
+    display: flex;
+    align-items: center;
+    gap: var(--cpd-space-3x);
+    margin: var(--cpd-space-2x) auto;
+    padding: var(--cpd-space-1x);
+    border-radius: 8px;
+    color: var(--cpd-color-text-primary);
+}
+.mx_ConstructButton:hover {
+    background: var(--cpd-color-bg-action-secondary-hovered);
+}
+
+/* --- Agent dock --- */
+
+.mx_ConstructDock {
+    position: fixed;
+    right: 20px;
+    bottom: 88px;
+    /* Under dialogs and menus, over the timeline. */
+    z-index: 100;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: var(--cpd-space-2x);
+    width: min(400px, calc(100vw - 40px));
+    pointer-events: none;
+    font: var(--cpd-font-body-md-regular);
+    color: var(--cpd-color-text-primary);
+}
+.mx_ConstructDock > * {
+    pointer-events: auto;
+}
+.mx_ConstructDock button,
+.mx_ConstructDock input,
+.mx_ConstructRegistry button {
+    font: inherit;
+}
+.mx_ConstructDock_toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--cpd-space-2x);
+    padding: var(--cpd-space-2x) var(--cpd-space-3x);
+    border: 1px solid var(--cpd-color-border-interactive-secondary);
+    border-radius: 99px;
+    background: var(--cpd-color-bg-canvas-default);
+    color: inherit;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+.mx_ConstructDock_toggle span {
+    color: var(--cpd-color-text-secondary);
+}
+.mx_ConstructDock_toggle[data-busy="true"] {
+    border-color: var(--cpd-color-border-accent-primary);
+}
+.mx_ConstructDock_list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cpd-space-2x);
+    width: 100%;
+    max-height: min(560px, calc(100vh - 220px));
+    overflow-y: auto;
+}
+.mx_ConstructDock_icon {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--cpd-color-icon-secondary);
+    cursor: pointer;
+}
+.mx_ConstructDock_icon:hover {
+    background: var(--cpd-color-bg-action-tertiary-hovered);
+}
+
+.mx_ConstructAgent {
+    flex-shrink: 0;
+    padding: var(--cpd-space-3x) var(--cpd-space-4x) var(--cpd-space-4x);
+    border: 1px solid var(--cpd-color-border-interactive-secondary);
+    border-radius: 12px;
+    background: var(--cpd-color-bg-canvas-default);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+.mx_ConstructAgent header {
+    display: flex;
+    align-items: center;
+    gap: var(--cpd-space-2x);
+}
+.mx_ConstructAgent h3 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font: var(--cpd-font-body-md-semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mx_ConstructAgent p {
+    margin: var(--cpd-space-2x) 0 0;
+}
+.mx_ConstructAgent_status {
+    font: var(--cpd-font-body-sm-regular);
+    color: var(--cpd-color-text-secondary);
+}
+.mx_ConstructAgent[data-status="failed"] .mx_ConstructAgent_status {
+    color: var(--cpd-color-text-critical-primary);
+}
+.mx_ConstructAgent[data-status="done"] .mx_ConstructAgent_status {
+    color: var(--cpd-color-text-success-primary);
+}
+.mx_ConstructAgent_messages {
+    max-height: 300px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+.mx_ConstructAgent_you {
+    color: var(--cpd-color-text-secondary);
+    white-space: pre-wrap;
+}
+.mx_ConstructProse {
+    margin-top: var(--cpd-space-2x);
+    background: none;
+    color: inherit;
+    font: inherit;
+}
+.mx_ConstructAgent_progress {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--cpd-space-3x);
+    margin-top: var(--cpd-space-3x);
+    color: var(--cpd-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+.mx_ConstructAgent_step {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--cpd-color-text-action-accent);
+}
+.mx_ConstructAgent footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cpd-space-2x);
+    margin-top: var(--cpd-space-3x);
+}
+.mx_ConstructAgent footer:empty {
+    display: none;
+}
+.mx_ConstructAgent_reply input {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: var(--cpd-space-3x);
+    padding: var(--cpd-space-2x) var(--cpd-space-3x);
+    border: 1px solid var(--cpd-color-border-interactive-secondary);
+    border-radius: 8px;
+    background: var(--cpd-color-bg-subtle-secondary);
+    color: inherit;
+}
+
+/* --- Change registry --- */
+
+.mx_ConstructRegistry {
+    width: min(1040px, 90vw);
+}
+.mx_ConstructRegistry_columns {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: var(--cpd-space-6x);
+    height: min(640px, 68vh);
+    margin-top: var(--cpd-space-4x);
+}
+.mx_ConstructRegistry_graph {
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+.mx_ConstructRegistry_graph li {
+    position: relative;
+    padding-left: 26px;
+}
+/* The line every change grows along, down to Element at the bottom. */
+.mx_ConstructRegistry_graph li:not(:last-child)::before {
+    position: absolute;
+    top: 21px;
+    bottom: -21px;
+    left: 9px;
+    width: 2px;
+    background: var(--cpd-color-border-interactive-secondary);
+    content: "";
+}
+.mx_ConstructRegistry_graph li::after {
+    position: absolute;
+    top: 15px;
+    left: 4px;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--cpd-color-border-accent-primary);
+    border-radius: 50%;
+    background: var(--cpd-color-bg-accent-rest);
+    content: "";
+}
+.mx_ConstructRegistry_graph li[data-state="off"]::after {
+    background: var(--cpd-color-bg-canvas-default);
+}
+.mx_ConstructRegistry_graph li[data-state="removed"]::after,
+.mx_ConstructRegistry_graph li[data-state="base"]::after {
+    border-color: var(--cpd-color-border-interactive-primary);
+    background: var(--cpd-color-bg-canvas-default);
+}
+.mx_ConstructRegistry_graph li[data-state="base"]::after {
+    border-radius: 2px;
+}
+.mx_ConstructRegistry_graph li[data-state="removed"] button {
+    color: var(--cpd-color-text-secondary);
+    text-decoration: line-through;
+}
+.mx_ConstructRegistry_graph button {
+    width: 100%;
+    padding: var(--cpd-space-2x) var(--cpd-space-3x);
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--cpd-color-text-primary);
+    font: var(--cpd-font-body-md-medium);
+    text-align: start;
+    cursor: pointer;
+}
+.mx_ConstructRegistry_graph button:hover {
+    background: var(--cpd-color-bg-action-secondary-hovered);
+}
+.mx_ConstructRegistry_graph button.mx_ConstructRegistry_current {
+    background: var(--cpd-color-bg-action-secondary-pressed);
+}
+.mx_ConstructRegistry_graph small {
+    display: block;
+    color: var(--cpd-color-text-secondary);
+    font: var(--cpd-font-body-sm-regular);
+}
+
+.mx_ConstructRegistry_details {
+    overflow-y: auto;
+    padding-right: var(--cpd-space-3x);
+}
+.mx_ConstructRegistry_details h2 {
+    margin: 0;
+    font: var(--cpd-font-heading-md-semibold);
+}
+.mx_ConstructRegistry_details h3 {
+    margin: var(--cpd-space-6x) 0 var(--cpd-space-2x);
+    font: var(--cpd-font-body-md-semibold);
+}
+.mx_ConstructRegistry_details blockquote {
+    margin: var(--cpd-space-4x) 0;
+    padding: var(--cpd-space-3x) var(--cpd-space-4x);
+    border-radius: 8px;
+    background: var(--cpd-color-bg-subtle-secondary);
+    font-family: var(--font-family-monospace, monospace);
+    overflow-wrap: anywhere;
+}
+.mx_ConstructRegistry_meta {
+    margin: var(--cpd-space-1x) 0 0;
+    color: var(--cpd-color-text-secondary);
+}
+.mx_ConstructRegistry_summary {
+    max-width: 65ch;
+    white-space: pre-wrap;
+}
+.mx_ConstructRegistry_controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cpd-space-2x);
+    margin-top: var(--cpd-space-4x);
+}
+.mx_ConstructRegistry [role="alert"] {
+    color: var(--cpd-color-text-critical-primary);
+}
+.mx_ConstructRegistry_files details {
+    border-top: 1px solid var(--cpd-color-border-interactive-secondary);
+}
+.mx_ConstructRegistry_files summary {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--cpd-space-4x);
+    padding: var(--cpd-space-2x) 0;
+    cursor: pointer;
+}
+.mx_ConstructRegistry_path {
+    overflow-wrap: anywhere;
+}
+.mx_ConstructRegistry_path span {
+    color: var(--cpd-color-text-secondary);
+}
+
+.mx_ConstructLines {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.mx_ConstructLines ins {
+    color: var(--cpd-color-text-success-primary);
+    text-decoration: none;
+}
+.mx_ConstructLines del {
+    color: var(--cpd-color-text-critical-primary);
+    text-decoration: none;
+}
+.mx_ConstructLines_bar i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-left: 2px;
+    background: var(--cpd-color-icon-success-primary);
+}
+.mx_ConstructLines_bar i[data-kind="removed"] {
+    background: var(--cpd-color-icon-critical-primary);
+}
+
+.mx_ConstructDiff {
+    margin: 0 0 var(--cpd-space-3x);
+    padding: var(--cpd-space-2x) 0;
+    overflow-x: auto;
+    border-radius: 8px;
+    background: var(--cpd-color-bg-subtle-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.mx_ConstructDiff span {
+    display: block;
+    min-width: max-content;
+    padding: 0 var(--cpd-space-3x);
+}
+.mx_ConstructDiff [data-kind="added"] {
+    background: color-mix(in srgb, var(--cpd-color-icon-success-primary) 18%, transparent);
+}
+.mx_ConstructDiff [data-kind="removed"] {
+    background: color-mix(in srgb, var(--cpd-color-icon-critical-primary) 18%, transparent);
+}
+.mx_ConstructDiff [data-kind="hunk"] {
+    color: var(--cpd-color-text-secondary);
+}
+
+.mx_ConstructSwitch {
+    display: flex;
+    gap: var(--cpd-space-3x);
+    margin-top: var(--cpd-space-4x);
+    cursor: pointer;
+}
+.mx_ConstructSwitch input {
+    position: relative;
+    flex-shrink: 0;
+    width: 40px;
+    height: 24px;
+    margin: 0;
+    border-radius: 99px;
+    background: var(--cpd-color-bg-action-secondary-pressed);
+    box-shadow: inset 0 0 0 1px var(--cpd-color-border-interactive-primary);
+    appearance: none;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.mx_ConstructSwitch input::before {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--cpd-color-icon-primary);
+    content: "";
+    transition: translate 0.15s;
+}
+.mx_ConstructSwitch input:checked {
+    background: var(--cpd-color-bg-accent-rest);
+    box-shadow: none;
+}
+.mx_ConstructSwitch input:checked::before {
+    background: var(--cpd-color-icon-on-solid-primary);
+    translate: 16px;
+}
+.mx_ConstructSwitch small {
+    display: block;
+    color: var(--cpd-color-text-secondary);
+    font: var(--cpd-font-body-sm-regular);
+}
+@media (prefers-reduced-motion: reduce) {
+    .mx_ConstructSwitch input,
+    .mx_ConstructSwitch input::before {
+        transition: none;
+    }
+}
