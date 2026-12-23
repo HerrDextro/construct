@@ -50,6 +50,7 @@ import { BackgroundAudio } from "./audio/BackgroundAudio";
 import { type MatrixDispatcher } from "./dispatcher/dispatcher.ts";
 import { shouldShowComponent } from "./customisations/helpers/UIComponents";
 import { UIComponent } from "./settings/UIFeature";
+import { heldNotifications } from "./construct/features/delayed-notifications/HeldNotifications";
 
 /*
  * Dispatches:
@@ -637,6 +638,7 @@ export default class Notifier extends TypedEventEmitter<keyof EmittedEvents, Emi
                 // don't bother notifying as user was recently active in this room
                 return;
             }
+            if (heldNotifications.hold(ev)) return; // comes back here later
 
             if (this.isEnabled()) {
                 this.displayPopupNotification(ev, room);
