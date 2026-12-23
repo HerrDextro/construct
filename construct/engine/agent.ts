@@ -39,10 +39,10 @@ interface RunOptions {
     onStep?: (step: string) => void;
 }
 
-/** Thrown when there is no account to run agents with, so that the page can offer to add one. */
+/** Thrown when there is no working account to run agents with, so that the page can offer to add one. */
 export class NeedsKeyError extends Error {
-    public constructor() {
-        super("Agents run on Claude, so they need an Anthropic API key.");
+    public constructor(message = "Agents run on Claude, so they need an Anthropic API key.") {
+        super(message);
     }
 }
 
@@ -135,7 +135,9 @@ function run<T>({ role, input, schema, args, onStep }: RunOptions): AgentRun<T> 
                 }
             } else if (message.type === "result") {
                 settled = true;
-                if (message.is_error || !message.structured_output) {
+                if (message.is_error && /invalid api key/i.test(message.result)) {
+                    reject(new NeedsKeyError("Anthropic doesn't accept that API key. Check it, or add another."));
+                } else if (message.is_error || !message.structured_output) {
                     reject(new Error(message.result || "The agent stopped without giving an answer."));
                 } else {
                     resolve({ output: message.structured_output, sessionId: message.session_id });
