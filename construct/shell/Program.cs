@@ -20,23 +20,27 @@ internal static class Program
             return;
         }
 
-        Paths.Locate(args);
-        if (Paths.CurrentBuild() is not { } build)
+        // Next to starting the browser engine, which takes longer and does not need this until the end.
+        var origin = $"http://localhost:{port}/";
+        var starting = Task.Run(() =>
         {
-            Fail("Construct hasn't been built yet. In its source folder, run:\n\npnpm construct install");
-            return;
-        }
-
-        MainWindow window;
-        try { window = new MainWindow(port, build, args.Contains("--background")); }
-        catch (System.Net.HttpListenerException e) { Fail($"Construct needs port {port}, which is in use.\n\n{e.Message}"); return; }
+            Paths.Locate(args);
+            var build = Paths.CurrentBuild()
+                ?? throw new StartException("Construct hasn't been built yet. In its source folder, run:\n\npnpm construct install");
+            try { return new StaticServer(origin, build); }
+            catch (System.Net.HttpListenerException e)
+            {
+                throw new StartException($"Construct needs port {port}, which is in use.\n\n{e.Message}");
+            }
+        });
+        var window = new MainWindow(origin, starting, args.Contains("--background"));
 
         var registration = ThreadPool.RegisterWaitForSingleObject(
             reveal, (_, _) => window.BeginInvoke(window.Reveal), null, Timeout.Infinite, false);
         Application.Run(window);
         registration.Unregister(null);
     }
-
-    private static void Fail(string message) =>
-        MessageBox.Show(message, "Construct", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 }
+
+/// <summary>Why Construct can't start, in words for the user.</summary>
+internal sealed class StartException(string message) : Exception(message);

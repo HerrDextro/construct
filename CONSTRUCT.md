@@ -23,7 +23,7 @@ it says about `apps/desktop` no longer applies: that was Element's Electron app,
 | `construct/engine/`                 | Node process that runs agents, builds, and reads the change registry from git   |
 | `construct/manual.md`               | How to use Construct, for agents that are asked about it. **Keep it right**     |
 | `construct/shell/`                  | The Windows app: a WebView2 window, tray icon and notifications, in C#          |
-| `construct/linux/`                  | The Linux app: the same in Electron, in TypeScript that runs as it is           |
+| `construct/linux/`                  | The Linux app: the same in Electron, in TypeScript                              |
 | `.construct/`                       | Builds, caches and job history. Not in git, and not to be edited by hand        |
 
 ## Adding a feature
@@ -79,6 +79,15 @@ pnpm construct          # everything else
 ```
 
 Element's own tests: `cd apps/web && pnpm vitest run <path>`. From the repository root they do not run on Windows.
+
+## Keeping it fast
+
+- What is needed for the first screen counts most: it is read on every start. Load the rest with `import()` when it is used.
+- No request may stand between starting and showing the rooms. `answers.ts` keeps the answers to the ones Element makes.
+- In CSS, don't use `:has()` on `:root`, `body` or anything else high up, or for something that changes often. The browser
+  then restyles much of the page whenever anything in it changes. Set a class or `data-` attribute from code instead.
+- In the tray Construct must go on receiving messages, but draw nothing and hold little memory.
+- When you measure, compare with the old version in turns, under the same conditions. Differences between runs are large.
 
 ## Committing
 

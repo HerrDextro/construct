@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { build } from "rolldown";
 
 import { ROOT, STATE_DIR } from "./git.ts";
 
@@ -77,6 +78,17 @@ export async function typecheckLinuxApp(): Promise<void> {
     run(process.execPath, [compiler, "-p", LINUX_APP]);
 }
 
+/** Makes one JavaScript file of the Linux app, so that it doesn't have to be translated every time it starts. */
+async function bundleLinuxApp(output: string): Promise<void> {
+    await build({
+        input: path.join(LINUX_APP, "main.ts"),
+        platform: "node",
+        external: ["electron"],
+        output: { file: output, format: "esm" },
+        logLevel: "warn",
+    });
+}
+
 /** Packs a web build and the Linux app into a package for Debian, Ubuntu and what is based on them. */
 export async function buildDeb(webBuild: string, version: string): Promise<string> {
     // Not in the source's own folder: on a Windows drive in WSL, files can't have the permissions they need.
@@ -96,11 +108,12 @@ export async function buildDeb(webBuild: string, version: string): Promise<strin
         await fs.rename(path.join(installed, "electron"), path.join(installed, "construct"));
         await fs.rm(path.join(installed, "resources/default_app.asar"));
 
-        await fs.cp(LINUX_APP, app, { recursive: true });
+        await fs.cp(LINUX_APP, app, { recursive: true, filter: (file) => !/\.ts$|tsconfig\.json$/.test(file) });
+        await bundleLinuxApp(path.join(app, "main.js"));
         await fs.cp(path.join(STATE_DIR, "builds", webBuild), path.join(app, "web"), { recursive: true });
         await fs.copyFile(icon, path.join(app, "icon.png"));
         const manifest = JSON.parse(await fs.readFile(path.join(app, "package.json"), "utf8"));
-        await write(path.join(app, "package.json"), JSON.stringify({ ...manifest, version }));
+        await write(path.join(app, "package.json"), JSON.stringify({ ...manifest, version, main: "main.js" }));
 
         await write(path.join(share, "applications/construct.desktop"), DESKTOP_ENTRY);
         await fs.mkdir(path.join(share, "icons/hicolor/512x512/apps"), { recursive: true });

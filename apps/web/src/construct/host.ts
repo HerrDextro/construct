@@ -13,6 +13,9 @@ interface AppChannel {
     addEventListener(type: "message", listener: (event: MessageEvent) => void): void;
 }
 
+/** The values of Element's setting `Electron.autoLaunch`. */
+export type AutoLaunch = "enabled" | "minimised" | "disabled";
+
 interface HostEvents {
     /** An agent's state changed. */
     "job": Job;
@@ -21,10 +24,21 @@ interface HostEvents {
     /** Only the client is installed, not the source and tools agents need. */
     "engine-missing": undefined;
     "key-saved": undefined;
+    /** Whether the app opens when the user logs in, as it was asked or was just told. */
+    "auto-launch": AutoLaunch;
     "update": AppUpdate;
 }
 
-type ShellAction = "ready" | "reload" | "setup" | "startUpdater" | "checkForUpdate" | "installUpdate" | "reveal";
+type ShellAction =
+    | "ready"
+    | "reload"
+    | "setup"
+    | "startUpdater"
+    | "checkForUpdate"
+    | "installUpdate"
+    | "reveal"
+    | "getAutoLaunch"
+    | "setAutoLaunch";
 
 type Pending = { resolve: (value: any) => void; reject: (error: Error) => void };
 

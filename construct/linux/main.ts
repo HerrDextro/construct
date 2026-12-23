@@ -11,6 +11,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, screen, type Tray } from "electron";
 
+import { type AutoLaunch, getAutoLaunch, setAutoLaunch } from "./autolaunch.ts";
 import { openDialog } from "./dialogs.ts";
 import { Engine } from "./engine.ts";
 import { askForKey, forgetKey } from "./keys.ts";
@@ -28,7 +29,7 @@ import {
     writePointer,
 } from "./paths.ts";
 import { StaticServer } from "./server.ts";
-import { createTray } from "./tray.ts";
+import { createTray, waitForTray } from "./tray.ts";
 import { installPackage, Updater } from "./updater.ts";
 import { hideFromSites, setUpContextMenu, setUpLinks, setUpPermissions } from "./web.ts";
 
@@ -44,10 +45,12 @@ const BACKDROP = "#0b0f0d";
 const PORT = Number(process.env.CONSTRUCT_PORT) || 47110;
 const ORIGIN = `http://localhost:${PORT}`;
 const WINDOW_FILE = path.join(PROFILE, "window.json");
+/** Started at login, to be in the tray until it is opened. */
+const IN_BACKGROUND = process.argv.includes("--background");
 
 interface Message {
     method?: string;
-    params?: { provider?: string };
+    params?: { provider?: string; mode?: AutoLaunch };
 }
 
 class MainWindow {
@@ -80,10 +83,10 @@ class MainWindow {
             title: "Construct",
             icon: ICON,
             backgroundColor: BACKDROP,
+            show: !IN_BACKGROUND,
+            paintWhenInitiallyHidden: false, // else the page believes that it is seen
             webPreferences: {
                 preload: path.join(APP, "preload.cjs"),
-                // Messages must keep arriving, and timers firing, while the window is hidden in the tray.
-                backgroundThrottling: false,
                 autoplayPolicy: "no-user-gesture-required",
                 spellcheck: true,
             },
@@ -106,16 +109,18 @@ class MainWindow {
                 this.onMessage(message);
             }
         });
-        void this.start();
+        this.window.loadURL(ORIGIN).catch(() => {}); // it shows its own page about what went wrong
+        void this.goToTray();
     }
 
-    private async start(): Promise<void> {
+    private async goToTray(): Promise<void> {
+        if (IN_BACKGROUND) await waitForTray();
         this.tray = await createTray({
             open: () => this.reveal(),
             goBack: () => this.rollBack(),
             quit: () => app.quit(),
         });
-        await this.window.loadURL(ORIGIN).catch(() => {}); // it shows its own page about what went wrong
+        if (IN_BACKGROUND && !this.tray) this.window.showInactive(); // it could not be opened from anywhere
     }
 
     public reveal(): void {
@@ -150,6 +155,13 @@ class MainWindow {
             case "shell.reveal":
                 this.reveal();
                 break;
+            case "shell.getAutoLaunch":
+                this.postAutoLaunch();
+                break;
+            case "shell.setAutoLaunch":
+                setAutoLaunch(message.params?.mode ?? "disabled", process.execPath);
+                this.postAutoLaunch();
+                break;
             case "shell.askForKey":
                 void askForKey(this.window, provider ?? "anthropic").then((saved) => saved && this.onKeysChanged());
                 break;
@@ -166,6 +178,10 @@ class MainWindow {
         if (this.window.isDestroyed()) return;
         const { mainFrame } = this.window.webContents;
         if (mainFrame.origin === ORIGIN) mainFrame.send("message", message);
+    }
+
+    private postAutoLaunch(): void {
+        this.post({ event: "auto-launch", data: getAutoLaunch() });
     }
 
     private onKeysChanged(): void {
@@ -276,15 +292,17 @@ class MainWindow {
     }
 
     private onClose(event: Electron.Event): void {
-        if (!this.quitting && this.tray) {
+        const goesToTray = !this.quitting && !!this.tray;
+        const isFirst = goesToTray && !this.toldAboutTray;
+        this.toldAboutTray ||= isFirst;
+        if (this.window.isVisible()) this.saveBounds(); // it was saved before if it is in the tray
+        if (goesToTray) {
             event.preventDefault(); // keep receiving messages in the tray
             this.window.hide();
-            if (!this.toldAboutTray) {
-                this.toldAboutTray = true;
-                this.notify("Construct is still running, so that messages keep arriving. Quit it from its tray icon.");
-            }
         }
-        this.saveBounds();
+        if (isFirst) {
+            this.notify("Construct is still running, so that messages keep arriving. Quit it from its tray icon.");
+        }
     }
 
     private restoreBounds(): Electron.BrowserWindowConstructorOptions {
@@ -292,7 +310,12 @@ class MainWindow {
         try {
             const { bounds, maximized, toldAboutTray } = JSON.parse(readFileSync(WINDOW_FILE, "utf8"));
             this.toldAboutTray = toldAboutTray;
-            if (maximized) app.once("browser-window-created", (_event, window) => window.maximize());
+            if (maximized) {
+                app.once("browser-window-created", (_event, window) => {
+                    if (IN_BACKGROUND) window.once("show", () => window.maximize()); // it would show the window
+                    else window.maximize();
+                });
+            }
             const { x, y, width, height } = screen.getDisplayMatching(bounds).workArea;
             const isVisible =
                 bounds.x < x + width && bounds.x + bounds.width > x && bounds.y < y + height && bounds.y >= y;
@@ -356,6 +379,11 @@ async function open(): Promise<void> {
 mkdirSync(PROFILE, { recursive: true, mode: 0o700 });
 app.setPath("userData", path.join(PROFILE, "browser"));
 hideFromSites();
+// Messages must keep arriving, and timers firing, while the window is hidden in the tray. The window's own option for
+// this, backgroundThrottling, would also have it go on drawing what nobody sees.
+app.commandLine.appendSwitch("disable-background-timer-throttling");
+app.commandLine.appendSwitch("disable-renderer-backgrounding");
+app.commandLine.appendSwitch("disable-features", "IntensiveWakeUpThrottling");
 if (process.env.CONSTRUCT_DEBUG_PORT) {
     app.commandLine.appendSwitch("remote-debugging-port", String(Number(process.env.CONSTRUCT_DEBUG_PORT)));
 }

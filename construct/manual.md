@@ -13,6 +13,12 @@ Typed in the message box of any room. Nobody else sees them.
 - `/updates`: see whether there is a newer Construct
 - `/theme`: make or get themes
 
+## Opening it faster
+
+Closing the window leaves Construct running in the tray by the clock, so that messages keep arriving, and opening it from there is instant. To have that right after starting the PC: **Settings → Preferences → Open Construct when you log in to your computer → Minimised**. It is off until the user turns it on, as it uses some memory all the time: roughly 100 MB on Windows, more on Linux.
+
+Without internet, Construct opens too, with the rooms and messages it has saved.
+
 ## Agents
 
 `/summon` starts an agent. It reports in a panel in the bottom right corner that only the user sees. Click **Agents** there to open or fold it.

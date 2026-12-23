@@ -22,6 +22,9 @@ internal sealed class StaticServer : IDisposable
     private readonly HttpListener listener = new();
     private volatile string root;
 
+    /// <summary>The build that is served now.</summary>
+    public string Root => root;
+
     public StaticServer(string origin, string root)
     {
         this.root = root;

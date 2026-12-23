@@ -6,6 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { execFile } from "node:child_process";
+import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
 import { Menu, nativeImage, Tray } from "electron";
 
@@ -26,6 +27,11 @@ async function desktopHasTray(): Promise<boolean> {
     } catch {
         return false;
     }
+}
+
+/** Right after logging in, the desktop may still be starting its tray. */
+export async function waitForTray(): Promise<void> {
+    for (let second = 0; second < 15 && !(await desktopHasTray()); second++) await setTimeout(1000);
 }
 
 /** Puts Construct in the tray. Undefined if there is none, and then closing the window has to quit instead. */

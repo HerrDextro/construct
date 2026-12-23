@@ -43,6 +43,22 @@ describe("ConstructPlatform", () => {
         expect(metadata.redirect_uris?.[0]).toMatch(/^http:\/\/localhost/);
     });
 
+    it("offers to open at login once the app has said that it can", async () => {
+        const tellShell = vi.spyOn(host, "tellShell");
+        const created = create();
+        expect(tellShell).toHaveBeenCalledWith("getAutoLaunch");
+        expect(created.supportsSetting("Electron.autoLaunch")).toBe(false);
+
+        host["receive"]({ event: "auto-launch", data: "minimised" });
+        await created.initialised;
+        expect(created.supportsSetting("Electron.autoLaunch")).toBe(true);
+        expect(created.supportsSetting("Electron.alwaysShowMenuBar")).toBe(false);
+        expect(await created.getSettingValue()).toBe("minimised");
+
+        await created.setSettingValue("Electron.autoLaunch", "disabled");
+        expect(tellShell).toHaveBeenLastCalledWith("setAutoLaunch", { mode: "disabled" });
+    });
+
     it("opens the window when a notification is clicked", () => {
         const notification = new EventTarget();
         vi.stubGlobal(
@@ -53,7 +69,7 @@ describe("ConstructPlatform", () => {
         );
         const tellShell = vi.spyOn(host, "tellShell");
         create().displayNotification("Neo", "Wake up", null, { roomId: "!room:example.org" } as Room);
-        expect(tellShell).not.toHaveBeenCalled();
+        expect(tellShell).not.toHaveBeenCalledWith("reveal");
         notification.dispatchEvent(new Event("click"));
         expect(tellShell).toHaveBeenCalledWith("reveal");
     });
@@ -81,7 +97,7 @@ describe("ConstructPlatform", () => {
         report({ status: "ready", current: "1.0.0", version: "1.1.0" });
         await platform!.installUpdate();
         expect(takeRelease).toHaveBeenCalledWith("1.1.0");
-        expect(tellShell).not.toHaveBeenCalled();
+        expect(tellShell).not.toHaveBeenCalledWith("installUpdate", expect.anything());
         takeRelease.mockResolvedValue(true);
         await platform!.installUpdate();
         expect(tellShell).toHaveBeenCalledWith("installUpdate", { unattended: false });

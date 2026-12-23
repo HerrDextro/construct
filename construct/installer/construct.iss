@@ -61,6 +61,8 @@ procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
   Data: String;
 begin
+  if Step = usPostUninstall then
+    RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Construct');
   Data := ExpandConstant('{localappdata}\Construct');
   if (Step = usPostUninstall) and not UninstallSilent and DirExists(Data) then
     if MsgBox('Also delete your Construct data? That signs you out on this PC and removes the workshop with any features you added.',

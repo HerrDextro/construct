@@ -18,37 +18,44 @@ internal sealed class MainWindow : Form
     private readonly string origin;
     private readonly string profile = Paths.Profile;
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Backdrop };
-    private readonly NotifyIcon tray = new() { Visible = true, Text = "Construct" };
+    private readonly NotifyIcon tray = new() { Text = "Construct" };
     private readonly System.Windows.Forms.Timer startupTimer = new() { Interval = StartupGraceMs };
-    private readonly StaticServer server;
+    private readonly Task<StaticServer> starting;
     private readonly Engine engine;
     private readonly Updater updater;
     private CoreWebView2Notification? shownNotification;
-    private string activeDir;
+    /// <summary>Set before the page is opened, and only the page uses it.</summary>
+    private StaticServer server = null!;
     private string? fallbackDir;
     private bool quitting;
     private bool toldAboutTray;
     /// <summary>Started in the tray, and not opened yet.</summary>
     private bool inBackground;
 
-    public MainWindow(int port, string buildDir, bool inBackground)
+    /// <summary>
+    /// Does only what the browser engine needs to start. That takes the longest, so everything else happens meanwhile.
+    /// </summary>
+    public MainWindow(string origin, Task<StaticServer> starting, bool inBackground)
     {
         this.inBackground = inBackground;
-        origin = $"http://localhost:{port}/";
-        activeDir = buildDir;
-        server = new StaticServer(origin, buildDir);
+        this.origin = origin;
+        this.starting = starting;
         engine = new Engine(
             line => Post(line),
             () => Post(new JsonObject { ["event"] = "engine-exit" }.ToJsonString()));
         updater = new Updater(profile, status => Post(new JsonObject { ["event"] = "update", ["data"] = status }.ToJsonString()));
 
         Text = "Construct";
-        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         MinimumSize = new Size(480, 400);
         BackColor = Backdrop;
         RestoreWindow();
         Controls.Add(view);
+        HandleCreated += OnFirstHandle;
+    }
 
+    private void SetUpTray()
+    {
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         tray.Icon = Icon;
         tray.ContextMenuStrip = new ContextMenuStrip();
         tray.ContextMenuStrip.Items.Add("Open Construct", null, (_, _) => Reveal());
@@ -56,9 +63,8 @@ internal sealed class MainWindow : Form
         tray.ContextMenuStrip.Items.Add("Quit", null, (_, _) => Quit());
         tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) Reveal(); };
         tray.BalloonTipClicked += (_, _) => { Reveal(); shownNotification?.ReportClicked(); };
+        tray.Visible = true;
         startupTimer.Tick += (_, _) => RollBack("The new build didn't start, so Construct went back to the last one.");
-
-        HandleCreated += OnFirstHandle;
     }
 
     // Not when loading, which only happens once the window is shown.
@@ -87,7 +93,16 @@ internal sealed class MainWindow : Form
         {
             var environment = await CoreWebView2Environment.CreateAsync(
                 null, Path.Combine(profile, "WebView2"), new CoreWebView2EnvironmentOptions(arguments));
-            await view.EnsureCoreWebView2Async(environment);
+            var engineReady = view.EnsureCoreWebView2Async(environment);
+            SetUpTray();
+            await engineReady;
+            server = await starting;
+        }
+        catch (StartException e)
+        {
+            MessageBox.Show(e.Message, "Construct", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            Quit();
+            return;
         }
         catch (WebView2RuntimeNotFoundException)
         {
@@ -133,6 +148,7 @@ internal sealed class MainWindow : Form
             case "shell.ready":
                 startupTimer.Stop();
                 fallbackDir = null;
+                _ = UseMemorySoon();
                 break;
             case "shell.reload":
                 LoadCurrentBuild();
@@ -152,6 +168,13 @@ internal sealed class MainWindow : Form
                 break;
             case "shell.reveal":
                 Reveal();
+                break;
+            case "shell.getAutoLaunch":
+                PostAutoLaunch();
+                break;
+            case "shell.setAutoLaunch":
+                AutoLaunch.Set(JsonNode.Parse(json)?["params"]?["mode"]?.GetValue<string>() ?? "disabled");
+                PostAutoLaunch();
                 break;
             case "shell.askForKey":
                 var provider = JsonNode.Parse(json)?["params"]?["provider"]?.GetValue<string>() ?? "anthropic";
@@ -178,6 +201,9 @@ internal sealed class MainWindow : Form
                 break;
         }
     }
+
+    private void PostAutoLaunch() =>
+        Post(new JsonObject { ["event"] = "auto-launch", ["data"] = AutoLaunch.Get() }.ToJsonString());
 
     private void KeysChanged()
     {
@@ -215,10 +241,9 @@ internal sealed class MainWindow : Form
 
     private void LoadCurrentBuild()
     {
-        if (Paths.CurrentBuild() is { } latest && latest != activeDir)
+        if (Paths.CurrentBuild() is { } latest && latest != server.Root)
         {
-            fallbackDir = activeDir;
-            activeDir = latest;
+            fallbackDir = server.Root;
             server.Serve(latest);
             startupTimer.Start();
         }
@@ -231,13 +256,12 @@ internal sealed class MainWindow : Form
         var previous = Paths.ReadPointer().Previous;
         var target = fallbackDir ?? (previous == null ? null : Paths.BuildDir(previous));
         fallbackDir = null;
-        if (target == null || target == activeDir || !Directory.Exists(target))
+        if (target == null || target == server.Root || !Directory.Exists(target))
         {
             if (reason == null) tray.ShowBalloonTip(5000, "Construct", "There is no earlier build to go back to.", ToolTipIcon.None);
             return;
         }
         Paths.WritePointer(Path.GetFileName(target));
-        activeDir = target;
         server.Serve(target);
         view.CoreWebView2.Navigate(origin);
         if (reason != null) tray.ShowBalloonTip(10_000, "Construct", reason, ToolTipIcon.Warning);
@@ -273,6 +297,28 @@ internal sealed class MainWindow : Form
             Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
     }
 
+    /// <summary>In the tray it keeps working, but gives back the memory that is only needed for showing things.</summary>
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        UseMemory();
+    }
+
+    /// <summary>For when it started in the tray, or was reloaded there. Loading the rooms still takes memory after it is ready.</summary>
+    private async Task UseMemorySoon()
+    {
+        await Task.Delay(10_000);
+        if (Visible || quitting || view.CoreWebView2 is not { } core) return;
+        core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal; // else setting it again does nothing
+        UseMemory();
+    }
+
+    private void UseMemory()
+    {
+        if (view.CoreWebView2 is { } core)
+            core.MemoryUsageTargetLevel = Visible ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low;
+    }
+
     public void Reveal()
     {
         inBackground = false;
@@ -306,7 +352,7 @@ internal sealed class MainWindow : Form
         quitting = true;
         tray.Visible = false;
         updater.Dispose();
-        server.Dispose();
+        server?.Dispose();
         base.OnFormClosing(e);
     }
 

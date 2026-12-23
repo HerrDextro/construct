@@ -14,9 +14,12 @@ import { type ActionPayload } from "../dispatcher/payloads";
 import { type CheckUpdatesPayload } from "../dispatcher/payloads/CheckUpdatesPayload";
 import { showToast as showUpdateToast } from "../toasts/UpdateToast";
 import WebPlatform from "../vector/platform/WebPlatform";
-import { host } from "./host";
+import { type AutoLaunch, host } from "./host";
 import { type AppUpdate } from "./protocol";
 import { updates } from "./updates";
+
+/** Element's setting for opening when the user logs in. It is from their own desktop app, but does what is needed. */
+const AUTO_LAUNCH = "Electron.autoLaunch";
 
 const CHECK_STATUS: Partial<Record<AppUpdate["status"], UpdateCheckStatus>> = {
     checking: UpdateCheckStatus.Checking,
@@ -28,6 +31,17 @@ const CHECK_STATUS: Partial<Record<AppUpdate["status"], UpdateCheckStatus>> = {
 
 /** What differs from Element in a browser when the client runs inside the Construct app. */
 export class ConstructPlatform extends WebPlatform {
+    /** Unknown until the app has answered, and forever in one that is too old to. */
+    private autoLaunch?: AutoLaunch;
+    /** Settings of the app are read once this is done. */
+    public readonly initialised = new Promise<void>((resolve) => {
+        host.on("auto-launch", (mode) => {
+            this.autoLaunch = mode;
+            resolve();
+        });
+        host.tellShell("getAutoLaunch");
+    });
+
     public constructor() {
         super();
         host.on("update", (update) => this.onUpdate(update));
@@ -53,6 +67,18 @@ export class ConstructPlatform extends WebPlatform {
         return this.update.status === "unsupported"
             ? `from source, on ${element}`
             : `${this.update.current}, on ${element}`;
+    }
+
+    public supportsSetting(settingName: string = AUTO_LAUNCH): boolean {
+        return settingName === AUTO_LAUNCH && this.autoLaunch !== undefined;
+    }
+
+    public async getSettingValue(): Promise<AutoLaunch | undefined> {
+        return this.autoLaunch;
+    }
+
+    public async setSettingValue(_settingName: string, mode: AutoLaunch): Promise<void> {
+        host.tellShell("setAutoLaunch", { mode });
     }
 
     /** The app looks for updates itself. It answers with where it had got to, which matters after a reload. */
