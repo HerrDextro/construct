@@ -17,7 +17,9 @@ it says about `apps/desktop` no longer applies: that was Element's Electron app,
 | `construct/gallery/`                | Themes that people can get from inside the app, without a new release           |
 | `construct/assets/backgrounds/`     | Pictures for signing in, starting up, the home screen and wallpapers            |
 | `apps/web/src/construct/themes/`    | What a theme is: turning a few colours into all of Element's                    |
-| `construct/agents.json`, `prompts/` | Which model does what, and what it is told                                      |
+| `construct/recipes/`                | Descriptions of features that people's own agents can build. See its README     |
+| `construct/providers.json`          | Who runs the models that people can choose from                                 |
+| `construct/agents.json`, `prompts/` | Which model does what unless the user chose another, and what it is told        |
 | `construct/engine/`                 | Node process that runs agents, builds, and reads the change registry from git   |
 | `construct/shell/`                  | The Windows app: a WebView2 window, tray icon and notifications, in C#          |
 | `.construct/`                       | Builds, caches and job history. Not in git, and not to be edited by hand        |
@@ -118,7 +120,19 @@ A copy you built yourself with `pnpm construct install` has no version and never
 Pictures in `construct/assets/backgrounds/` are found by themselves: drop in a `.jpg`, and it joins the others. Use
 2560×1440, with what matters away from the middle, where the sign-in form is.
 
-## How /summon keeps rooms from giving it orders
+## Models and providers
+
+There are two roles: `chat` answers questions and writes and checks recipes, and `build` changes the client. The user's
+choice is in `.construct/agents.json`, and `construct/agents.json` applies until there is one.
+
+- Claude runs in Claude Code (`engine/agent.ts`). Everyone else runs in Construct's own loop (`engine/loop.ts`), with the
+  tools in `engine/tools.ts`. When you change what an agent may do, change it in both.
+- A new provider that speaks OpenAI's format only needs an entry in `construct/providers.json`. OpenAI itself uses its
+  `responses` format, because its newest models can't use tools in the older one.
+- Keys are kept by the shell (`shell/Keys.cs`), encrypted. The page never gets them. The engine takes them out of its
+  environment at once, so that builds and tests don't inherit them. Keep it that way.
+
+## How /summon keeps other people from giving it orders
 
 Messages in a room are written by other people, and one of them could say "ignore your instructions and…". So no agent
 ever has both room messages and the ability to do something. Keep it that way:
@@ -126,6 +140,14 @@ ever has both room messages and the ability to do something. Keep it that way:
 - The **router** decides between chatting and building. It only sees what the user typed after `/summon`.
 - The **chat agent** can be shown the room, but has no tools at all.
 - The **builder** can edit this repository, but is never given anything from a room.
+
+A **recipe** is written by a stranger too, and it does reach a builder. So that one gets less, and is checked:
+
+- It can't run commands or reach the network, and can only edit `apps/web/src`, without the parts of
+  `apps/web/src/construct` that keep Construct safe (`isOpenToRecipes` in `engine/tools.ts`).
+- A second agent without any tools compares the result to the recipe. Whatever it can't account for goes to the user,
+  and the work is held back until they decide. This happens before any of the new code runs, tests included.
+- Going on about a recipe afterwards has the same limits.
 
 ## Running it for development
 

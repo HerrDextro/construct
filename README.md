@@ -28,17 +28,36 @@ Construct tells you when there is a new version and installs it when you say so.
 - **Element updates that keep your changes.** Construct shows whether a new Element release clashes with anything you've added before you take it.
 - **Themes for every part of it.** Pick a look, start from one colour, or point at something and choose its colour. Settings → Appearance → _Make or get themes_.
 - **A theme gallery.** Get [themes other people made](construct/gallery) without leaving the app, and send in your own.
+- **Recipes.** Get [features other people came up with](construct/recipes), built by your own agent. Share yours too.
+- **Any model you like.** Claude, GPT, Gemini, OpenRouter, one that runs on your own PC, or anything else that speaks OpenAI's format.
 - **No Electron.** It uses the browser engine that Windows already has.
 
 Searching inside encrypted rooms isn't available, as in Element's web version.
 
 ## Agents
 
-Agents run on Claude and need an [Anthropic API key](https://platform.claude.com/settings/keys), which you pay Anthropic for by use. Construct asks for it the first time and stores it encrypted for your Windows account.
+Agents need a model. Click the rabbit and choose one under _Models_: one for answering, and one for building, which works best with the strongest you have.
+
+| Provider                                                                             | What you need                                                            |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| [Anthropic](https://platform.claude.com/settings/keys) (Claude), what it starts with | An API key                                                               |
+| [OpenAI](https://platform.openai.com/api-keys) (GPT)                                 | An API key                                                               |
+| [Google](https://aistudio.google.com/apikey) (Gemini)                                | An API key                                                               |
+| [OpenRouter](https://openrouter.ai/settings/keys), which has nearly all of them      | An API key                                                               |
+| [Ollama](https://ollama.com), on your own PC                                         | Nothing. Small models can answer questions, but are rarely able to build |
+| Another service, such as Groq, Mistral or LM Studio                                  | Its address, and a key if it wants one                                   |
+
+You pay the provider for what you use. An API key is not the same as a subscription to ChatGPT or Claude. Construct stores keys encrypted for your Windows account, and never shows them to the page that runs your chats.
 
 The first time you use an agent, Construct also offers to set up its workshop: the source code and the tools to build it, about 4 GB.
 
-What leaves your PC: when you ask about a conversation, its recent messages are sent to Anthropic, including those from encrypted rooms. Requests for features never include any messages.
+What leaves your PC: when you ask about a conversation, its recent messages are sent to the provider you chose for answering, including those from encrypted rooms. With Ollama they stay on your PC, unless you pick one of its cloud models. Requests for features never include any messages.
+
+## Recipes
+
+Installing strangers' code into the program that reads your messages is a bad idea, so Construct shares descriptions instead. You read what a feature does in plain English, and your own agent builds it. It can't run commands, and can only edit the client's own files. A second agent then compares the code to the recipe, and if it finds anything that you weren't told about, you decide before it is used.
+
+That lowers the risk, but nothing makes it zero. Read a recipe before you build it, as you would with anything else from the internet.
 
 ## Build it yourself
 
