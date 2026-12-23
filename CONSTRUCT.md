@@ -2,7 +2,8 @@
 
 Construct is a Matrix client built on [Element Web](https://github.com/element-hq/element-web), plus a workshop that lets
 its user change it from inside. This file is for whoever is changing it: an agent summoned from the chat, an agent in
-T3 Code or Claude Code, or a person. [AGENTS.md](./AGENTS.md) is Element's own guide and covers code style and tests.
+T3 Code or Claude Code, or a person. [AGENTS.md](./AGENTS.md) is Element's own guide and covers code style and tests. What
+it says about `apps/desktop` no longer applies: that was Element's Electron app, which Construct replaced.
 
 ## Where things are
 

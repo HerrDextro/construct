@@ -26,6 +26,12 @@ export const CHECK_INTERVAL_MS = 10 * 1000;
 
 export const STORAGE_KEY = "construct_delayed_notifications";
 
+/** How long to hold back the next notification, from MIN_DELAY_MS to MAX_DELAY_MS. */
+function pickDelay(): number {
+    // TODO(human): every delay is equally likely now, which works but is not how people check their phone. Reshape it.
+    return MIN_DELAY_MS + Math.random() * (MAX_DELAY_MS - MIN_DELAY_MS);
+}
+
 /** A notification waiting to be shown. Only ids are stored, never what a message says. */
 interface Held {
     roomId: string;
@@ -97,7 +103,7 @@ export class HeldNotifications {
         // Never before an earlier message of the same room, or a conversation would arrive in shuffled order. The
         // earlier one is due within the maximum delay of its own arrival, so this cannot exceed the maximum either.
         const due = Math.max(
-            Date.now() + MIN_DELAY_MS + Math.random() * (MAX_DELAY_MS - MIN_DELAY_MS),
+            Date.now() + pickDelay(),
             ...waiting.filter((held) => held.roomId === roomId).map((held) => held.due),
         );
         try {
