@@ -206,6 +206,7 @@ internal sealed class MainWindow : Form
         setup.EnableRaisingEvents = true;
         setup.Exited += (_, _) => BeginInvoke(() =>
         {
+            engine.Restart(); // it may be from before the setup changed its source
             Paths.Locate([]);
             if (Paths.Repo != null) LoadCurrentBuild();
             else Post(new JsonObject { ["event"] = "engine-missing" }.ToJsonString());

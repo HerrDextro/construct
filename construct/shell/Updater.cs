@@ -112,7 +112,9 @@ internal sealed class Updater(string profile, Action<JsonObject> report) : IDisp
     private void Report(JsonObject next)
     {
         status = next;
-        report((JsonObject)next.DeepClone());
+        var told = (JsonObject)next.DeepClone();
+        told["workshopIsBehind"] = Paths.WorkshopIsBehind; // may have changed since
+        report(told);
     }
 
     private static JsonObject Status(string name, Version? version = null, string? notes = null, string? detail = null) => new()
@@ -122,7 +124,6 @@ internal sealed class Updater(string profile, Action<JsonObject> report) : IDisp
         ["version"] = version?.ToString(3),
         ["notes"] = notes,
         ["detail"] = detail,
-        ["workshopIsBehind"] = Paths.WorkshopIsBehind,
     };
 
     private static HttpClient NewClient()

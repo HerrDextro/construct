@@ -206,6 +206,7 @@ class MainWindow {
                 return;
             }
             if (!progress.isDestroyed()) progress.close();
+            this.engine.restart(); // it may be from before the setup changed its source
             this.loadCurrentBuild();
         });
         const stop = (): void => {
