@@ -23,7 +23,10 @@ DisableReadyPage=yes
 DisableFinishedPage=yes
 CloseApplications=force
 RestartApplications=no
+; Construct is started from here, and would inherit this. pnpm's folder links then fail with "untrusted mount point".
+RedirectionGuard=no
 WizardStyle=modern dynamic
+VersionInfoVersion={#Version}
 SetupIconFile={#Source}\construct\shell\construct.ico
 UninstallDisplayIcon={app}\{#AppExe}
 OutputDir={#Output}

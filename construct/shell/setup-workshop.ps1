@@ -23,10 +23,15 @@ function Install-Tool([string]$Command, [string]$Package, [string]$Name) {
     if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) { throw "$Name could not be installed." }
 }
 
-function Invoke-Step([string]$Description, [scriptblock]$Step) {
-    Write-Host $Description -ForegroundColor Cyan
-    & $Step
-    if ($LASTEXITCODE -ne 0) { throw "That didn't work: $Description" }
+function Invoke-Step([string]$Description, [scriptblock]$Step, [int]$Attempts = 1) {
+    for ($attempt = 1; ; $attempt++) {
+        Write-Host $Description -ForegroundColor Cyan
+        & $Step
+        if ($LASTEXITCODE -eq 0) { return }
+        if ($attempt -ge $Attempts) { throw "That didn't work: $Description" }
+        Write-Host "That didn't work. Trying again in $($attempt * 10) seconds..." -ForegroundColor Yellow
+        Start-Sleep -Seconds ($attempt * 10)
+    }
 }
 
 try {
@@ -37,7 +42,13 @@ try {
     Install-Tool claude 'Anthropic.ClaudeCode' 'Claude Code'
 
     if (-not (Test-Path "$source\.git")) {
-        Invoke-Step 'Downloading the source...' { git -c core.longpaths=true clone --config core.longpaths=true --config core.autocrlf=false $repo $source }
+        # Kept apart until it is complete, so that closing this window halfway doesn't leave a broken copy.
+        $partial = "$source.partial"
+        Invoke-Step 'Downloading the source...' -Attempts 4 {
+            if (Test-Path $partial) { Remove-Item $partial -Recurse -Force }
+            git -c core.longpaths=true clone --config core.longpaths=true --config core.autocrlf=false $repo $partial
+        }
+        Move-Item $partial $source
     }
     Set-Location $source
     # Everything over base Element is worked out against this branch.
@@ -48,9 +59,9 @@ try {
     }
 
     if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
-        Invoke-Step 'Installing pnpm...' { npm install --global pnpm@12.25.1 }
+        Invoke-Step 'Installing pnpm...' -Attempts 3 { npm install --global pnpm@12.25.1 }
     }
-    Invoke-Step 'Installing dependencies...' { pnpm install --frozen-lockfile }
+    Invoke-Step 'Installing dependencies...' -Attempts 3 { pnpm install --frozen-lockfile }
     Invoke-Step 'Building...' { pnpm construct build }
     Set-Content -Path (Join-Path $Profile 'workshop.txt') -Value $source -Encoding utf8
 

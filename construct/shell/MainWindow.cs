@@ -23,6 +23,7 @@ internal sealed class MainWindow : Form
     private string activeDir;
     private string? fallbackDir;
     private bool quitting;
+    private bool toldAboutTray;
 
     public MainWindow(int port, string buildDir)
     {
@@ -241,6 +242,13 @@ internal sealed class MainWindow : Form
         {
             e.Cancel = true; // keep receiving messages in the tray
             Hide();
+            if (!toldAboutTray)
+            {
+                toldAboutTray = true;
+                SaveBounds();
+                tray.ShowBalloonTip(8000, "Construct is still running",
+                    "It stays by the clock so that messages keep arriving. Right-click it there to quit.", ToolTipIcon.None);
+            }
             return;
         }
         quitting = true;
@@ -258,6 +266,7 @@ internal sealed class MainWindow : Form
         try
         {
             var saved = JsonNode.Parse(File.ReadAllText(BoundsFile))!;
+            toldAboutTray = saved["toldAboutTray"]?.GetValue<bool>() ?? false;
             var bounds = new Rectangle((int)saved["x"]!, (int)saved["y"]!, (int)saved["w"]!, (int)saved["h"]!);
             if (!Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(bounds))) return;
             StartPosition = FormStartPosition.Manual;
@@ -275,6 +284,7 @@ internal sealed class MainWindow : Form
         {
             ["x"] = bounds.X, ["y"] = bounds.Y, ["w"] = bounds.Width, ["h"] = bounds.Height,
             ["max"] = WindowState == FormWindowState.Maximized,
+            ["toldAboutTray"] = toldAboutTray,
         }.ToJsonString());
     }
 }
