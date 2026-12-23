@@ -83,8 +83,9 @@ export class ConstructPlatform extends WebPlatform {
 
     protected onAction(payload: ActionPayload): void {
         super.onAction(payload);
-        // Logging in clears all toasts just before this.
-        if (payload.action === Action.ClientStarted) this.offerUpdate();
+        if (payload.action !== Action.ClientStarted) return;
+        this.offerUpdate(); // again, because signing in clears all toasts just before this
+        updates.onSignedIn();
     }
 
     private onUpdate(update: AppUpdate): void {

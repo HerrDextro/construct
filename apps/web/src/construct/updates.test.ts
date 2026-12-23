@@ -93,8 +93,12 @@ describe("Updates", () => {
     });
 
     it("brings the user's own features along once, when the app was updated by hand", async () => {
-        updates.receive({ status: "none", current: "1.2.0", workshopIsBehind: true });
-        updates.receive({ status: "none", current: "1.2.0", workshopIsBehind: true });
+        const behind: AppUpdate = { status: "none", current: "1.2.0", workshopIsBehind: true };
+        updates.receive(behind);
+        await pass(0);
+        expect(takeRelease).not.toHaveBeenCalled(); // not signed in yet
+        updates.onSignedIn();
+        updates.receive(behind);
         await pass(0);
         expect(takeRelease).toHaveBeenCalledExactlyOnceWith("1.2.0");
         expect(tellShell).not.toHaveBeenCalled();

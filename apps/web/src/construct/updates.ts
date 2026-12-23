@@ -31,6 +31,7 @@ export class Updates {
     private lastTouched = Date.now();
     /** The version that was tried without being asked. Not tried again, as whatever stopped it needs the user. */
     private tried?: string;
+    private isSignedIn = false;
     private isCatchingUp = false;
 
     public getSnapshot = (): UpdatesSnapshot => this.snapshot;
@@ -44,14 +45,22 @@ export class Updates {
     public receive(update: AppUpdate): void {
         this.set({ update });
         this.wait();
-        if (update.workshopIsBehind && !this.isCatchingUp) void this.catchUp(update.current);
+        void this.catchUp();
     }
 
-    /** Brings the user's own features to the version of the app, after someone installed that by hand. */
-    private async catchUp(version: string): Promise<void> {
+    /** Says that the user is signed in. What agents do shows up in a corner, where it would be in the way before. */
+    public onSignedIn(): void {
+        this.isSignedIn = true;
+        void this.catchUp();
+    }
+
+    /** Brings the user's own features to the version of the app, if someone installed that by hand. */
+    private async catchUp(): Promise<void> {
+        const { update } = this.snapshot;
+        if (!update?.workshopIsBehind || !this.isSignedIn || this.isCatchingUp) return;
         this.isCatchingUp = true; // once is enough: if it fails, the agent's card says why, and a restart tries again
         const { agents } = await import("./agents");
-        await agents.takeRelease(version);
+        await agents.takeRelease(update.current);
     }
 
     public check(): void {

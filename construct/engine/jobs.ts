@@ -316,13 +316,18 @@ export class Jobs {
      */
     public async takeRelease(version: string): Promise<Job | null> {
         const message = `Your features now run on Construct ${version}.`;
-        if (!(await hasConstructRelease(version))) {
+        const isThere = await hasConstructRelease(version);
+        // Asked for again, as a page does that was reloaded meanwhile.
+        const title = `Update to Construct ${version}`;
+        const running = [...this.jobs.values()].find((job) => job.status === "running" && job.title === title);
+        if (running) return running;
+        if (!isThere) {
             return this.merge(constructRelease(version), { needsReload: true }, message);
         }
         const built = await builtRelease();
         if (built && built.localeCompare(version, "en", { numeric: true }) >= 0) return null;
         // The source is up to date, but the build in use was made before it was.
-        const job = this.create(`Update to Construct ${version}`);
+        const job = this.create(title);
         this.start(job, () =>
             this.changing(job, async () => {
                 await activate(await this.verifyWithFixes(job));
