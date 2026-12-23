@@ -86,6 +86,7 @@ const commands: Record<string, { help: string; run: (args: string[]) => Promise<
     check: {
         help: "Typecheck and run Construct's tests",
         run: async () => {
+            await buildPackages(); // both need these, and a fresh clone does not have them
             await Promise.all([typecheck(), test()]);
             console.log("All good.");
         },
