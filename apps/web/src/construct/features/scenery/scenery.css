@@ -1,0 +1,21 @@
+/*
+Copyright 2026 HerrDextro
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+/* The pictures are dark in every theme, so what is on them is always light. */
+.mx_ConstructScenery .mx_HomePage_default {
+    width: 100%;
+    margin: 0;
+    background:
+        radial-gradient(closest-side, rgb(5 9 7 / 0.78), rgb(5 9 7 / 0.25)),
+        #0b0f0d var(--construct-scenery) center / cover;
+}
+.mx_ConstructScenery .mx_HomePage_default h1 {
+    color: #f3f7f4;
+}
+.mx_ConstructScenery .mx_HomePage_default h2 {
+    color: #c5d0c9;
+}

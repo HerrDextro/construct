@@ -12,9 +12,12 @@ internal sealed class MainWindow : Form
     /// <summary>How long a freshly built client gets to say it started before the previous build is restored.</summary>
     private const int StartupGraceMs = 45_000;
 
+    /// <summary>Seen until the page has drawn something. As dark as the pictures it starts with, instead of white.</summary>
+    private static readonly Color Backdrop = Color.FromArgb(0x0b, 0x0f, 0x0d);
+
     private readonly string origin;
     private readonly string profile = Paths.Profile;
-    private readonly WebView2 view = new() { Dock = DockStyle.Fill };
+    private readonly WebView2 view = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Backdrop };
     private readonly NotifyIcon tray = new() { Visible = true, Text = "Construct" };
     private readonly System.Windows.Forms.Timer startupTimer = new() { Interval = StartupGraceMs };
     private readonly StaticServer server;
@@ -39,6 +42,7 @@ internal sealed class MainWindow : Form
         Text = "Construct";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         MinimumSize = new Size(480, 400);
+        BackColor = Backdrop;
         RestoreWindow();
         Controls.Add(view);
 

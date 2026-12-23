@@ -14,6 +14,19 @@ import { ROOT } from "./git.ts";
 const CONSTRUCT = path.join(ROOT, "construct");
 const PICTURES = "assets/backgrounds";
 
+/** Makes the page run construct/assets/splash.js before anything else. */
+async function addSplash(outputPath: string, urls: string[]): Promise<void> {
+    const file = path.join(outputPath, "index.html");
+    const page = await fs.readFile(file, "utf8");
+    const app = /<div id="matrixchat".*?<\/div>/;
+    if (!app.test(page)) throw new Error("Element's page has changed: there is no place for the start-up picture.");
+    const script = `<script src="construct/splash.js" data-pictures="${urls.join(" ")}"></script>`;
+    await fs.writeFile(
+        file,
+        page.replace(app, (found) => `${found}\n    ${script}`),
+    );
+}
+
 /** Reads a folder of themes, checking each. The file's name, without its ending, becomes the theme's id. */
 export async function readThemes(folder: string): Promise<(Theme & { id: string })[]> {
     const files = (await fs.readdir(folder)).filter((name) => name.endsWith(".json")).sort();
@@ -42,5 +55,6 @@ export async function writeConfig(outputPath: string): Promise<void> {
         // Element shows one of these at random behind its sign-in screens.
         welcome_background_url: pictures.sort().map((file) => `construct/${path.basename(PICTURES)}/${file}`),
     };
+    await addSplash(outputPath, config.branding.welcome_background_url);
     await fs.writeFile(path.join(outputPath, "config.json"), JSON.stringify(config));
 }
