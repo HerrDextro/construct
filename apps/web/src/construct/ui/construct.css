@@ -26,7 +26,6 @@ Please see LICENSE in the repository root for full details.
     position: fixed;
     right: 20px;
     bottom: 88px;
-    /* Under dialogs and menus, over the timeline. */
     z-index: 100;
     display: flex;
     flex-direction: column-reverse;
@@ -39,6 +38,9 @@ Please see LICENSE in the repository root for full details.
 }
 .mx_ConstructDock > * {
     pointer-events: auto;
+}
+body:has(.mx_Dialog_wrapper) .mx_ConstructDock {
+    display: none;
 }
 .mx_ConstructDock button,
 .mx_ConstructDock input,
@@ -171,7 +173,8 @@ Please see LICENSE in the repository root for full details.
 /* --- Change registry --- */
 
 .mx_ConstructRegistry {
-    width: min(1040px, 90vw);
+    /* The rest is the dialog's own padding and border. */
+    width: min(1040px, calc(100vw - 140px));
 }
 .mx_ConstructRegistry_columns {
     display: grid;
@@ -251,6 +254,7 @@ Please see LICENSE in the repository root for full details.
 }
 
 .mx_ConstructRegistry_details {
+    color: var(--cpd-color-text-primary);
     overflow-y: auto;
     padding-right: var(--cpd-space-3x);
 }

@@ -6,6 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { ContentHelpers, EventType, type MatrixEvent } from "matrix-js-sdk/src/matrix";
+import { logger } from "matrix-js-sdk/src/logger";
 
 import { MatrixClientPeg } from "../MatrixClientPeg";
 import { htmlSerializeFromMdIfNeeded } from "../editor/serialize";
@@ -13,7 +14,7 @@ import { host, WorkshopMissingError } from "./host";
 import { type Job, type RoomContext } from "./protocol";
 
 /** How much of a room an agent gets to read, and only when the question needs it. */
-const CONTEXT_MESSAGES = 40;
+const CONTEXT_MESSAGES = 200;
 const CONTEXT_MESSAGE_CHARS = 2000;
 
 /** Where an agent was summoned, and so where its answer can be posted. */
@@ -138,7 +139,7 @@ class Agents {
 
     private async sendRoom(job: Job): Promise<void> {
         const origin = this.origins.get(job.id);
-        const room = origin && readRoom(origin);
+        const room = origin && (await readRoom(origin));
         await host.call("jobs.provideRoom", { id: job.id, room: room ?? { roomName: "", messages: [] } });
     }
 
@@ -154,10 +155,18 @@ const isReadable = (event: MatrixEvent): boolean =>
     event.getType() === EventType.RoomMessage && !event.isRedacted() && typeof event.getContent().body === "string";
 
 /** Collects the last messages of a room or thread, as this device shows them. */
-export function readRoom({ roomId, threadId }: Origin): RoomContext | null {
-    const room = MatrixClientPeg.get()?.getRoom(roomId);
-    if (!room) return null;
-    const events = threadId ? (room.getThread(threadId)?.events ?? []) : room.getLiveTimeline().getEvents();
+export async function readRoom({ roomId, threadId }: Origin): Promise<RoomContext | null> {
+    const client = MatrixClientPeg.get();
+    const room = client?.getRoom(roomId);
+    if (!client || !room) return null;
+    const loaded = (): MatrixEvent[] => room.getLiveTimeline().getEvents();
+    // Only the last few messages are loaded until someone scrolls up.
+    const missing = CONTEXT_MESSAGES - loaded().length;
+    if (!threadId && missing > 0) {
+        await client.scrollback(room, missing).catch((error) => logger.warn("Could not load older messages", error));
+    }
+    const events = threadId ? (room.getThread(threadId)?.events ?? []) : loaded();
+    await Promise.all(events.map((event) => client.decryptEventIfNeeded(event)));
     return {
         roomName: room.name,
         messages: events

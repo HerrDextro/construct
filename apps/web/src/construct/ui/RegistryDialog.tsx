@@ -134,7 +134,7 @@ function EntryDetails({ entry, onChanged }: { entry: RegistryEntry; onChanged: (
                 Put it back
             </Button>
         ) : (
-            <Button size="md" kind="tertiary" onClick={() => setState("confirm")}>
+            <Button size="md" kind="secondary" onClick={() => setState("confirm")}>
                 Remove the code
             </Button>
         ),
