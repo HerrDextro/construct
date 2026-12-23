@@ -1395,6 +1395,17 @@ describe("<MatrixChat />", () => {
                 ).resolves.toBeVisible();
             });
 
+            it("should stop asking whether this device is verified once it is", async () => {
+                const crypto = createMockCrypto();
+                vi.mocked(crypto.isCrossSigningReady).mockResolvedValue(true);
+                mockClient.getCrypto.mockReturnValue(crypto);
+
+                getComponent();
+
+                await waitFor(() => expect(localStorage.getItem("force_verification_on_at_login")).toBeNull());
+                expect(screen.queryByRole("heading", { name: "Confirm your digital identity" })).toBeNull();
+            });
+
             it("should not open app after cancelling device verify if unskippable verification is on", async () => {
                 // See https://github.com/element-hq/element-web/issues/29230
                 // We used to allow bypassing force verification by choosing "Verify with

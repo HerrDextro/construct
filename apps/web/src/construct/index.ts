@@ -12,9 +12,11 @@ import dis from "../dispatcher/dispatcher";
 import { Action } from "../dispatcher/actions";
 import { waitForLogoutCleanup } from "../Lifecycle";
 import { agents } from "./agents";
+import { rememberAnswers } from "./answers";
 import { features } from "./features";
 import { allFeatures } from "./features/index";
 import { host } from "./host";
+import { stopCollectingLogs } from "./logs";
 import { themes } from "./themes/store";
 import { updates } from "./updates";
 import { AgentDock } from "./ui/AgentDock";
@@ -22,6 +24,8 @@ import "./ui/construct.css";
 
 /** Starts everything Construct adds to Element. Called once, just before the app loads. */
 export function startConstruct(): void {
+    rememberAnswers();
+    stopCollectingLogs();
     features.start(allFeatures);
     dis.register(({ action }) => {
         if (action === Action.OnLoggedIn) saveChoices();

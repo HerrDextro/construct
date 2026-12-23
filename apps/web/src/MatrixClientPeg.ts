@@ -335,14 +335,13 @@ class MatrixClientPegClass implements IMatrixClientPeg {
         // key cached, and we don't have to try to rehydrate a device. If this
         // is a new login, we will start dehydration after Secret Storage is
         // unlocked.
-        try {
-            await initialiseDehydrationIfEnabled(this.matrixClient, { onlyIfKeyCached: true, rehydrate: false });
-        } catch (e) {
+        // Construct: not awaited, as it asks the server something, and nothing that follows needs the answer.
+        initialiseDehydrationIfEnabled(this.matrixClient, { onlyIfKeyCached: true, rehydrate: false }).catch((e) => {
             // We may get an error dehydrating, such as if cross-signing and
             // SSSS are not set up yet.  Just log the error and continue.
             // If SSSS gets set up later, we will re-try dehydration.
             console.log("Error starting device dehydration", e);
-        }
+        });
 
         return;
     }

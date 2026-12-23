@@ -11,7 +11,7 @@ Please see LICENSE in the repository root for full details.
  * a plain script of its own, because the features are only loaded near the end of starting.
  */
 (() => {
-    const FADE_MS = 700;
+    const FADE_MS = 250;
     const GIVE_UP_MS = 20_000; // if starting fails, whatever Element says about it has to be visible
     const pictures = document.currentScript.dataset.pictures.split(" ").filter(Boolean);
     let choices = {};

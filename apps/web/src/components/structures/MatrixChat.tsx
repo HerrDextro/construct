@@ -1397,6 +1397,8 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
 
         const crypto = client.getCrypto();
         const crossSigningReady = await crypto?.isCrossSigningReady();
+        // Construct: once it is, never ask again. It takes a request to the server, without which nothing would open.
+        if (crossSigningReady) localStorage.removeItem("force_verification_on_at_login");
 
         return !crossSigningReady;
     }

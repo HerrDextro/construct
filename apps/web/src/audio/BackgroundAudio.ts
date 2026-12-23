@@ -16,10 +16,15 @@ const formatMap = {
 };
 
 export class BackgroundAudio {
-    private audioContext = createAudioContext();
+    private context?: AudioContext;
     private sounds: Record<string, AudioBuffer> = {};
     /** How many sounds started here are still going. */
     private playing = 0;
+
+    /** Construct: made for the first sound. Making it takes a while, and this class is there from the start. */
+    private get audioContext(): AudioContext {
+        return (this.context ??= createAudioContext());
+    }
 
     public async pickFormatAndPlay<F extends Array<keyof typeof formatMap>>(
         urlPrefix: string,
