@@ -97,20 +97,64 @@ function installDependencies(): Promise<void> {
     });
 }
 
+/** Something to merge into the checkout. */
+export interface Incoming {
+    name: string;
+    /** Downloads it. Returns the commit to merge, and what base Element is afterwards. */
+    fetch: () => Promise<{ commit: string; upstream: string }>;
+}
+
+export const elementRelease = (tag: string): Incoming => ({
+    name: `Element ${tag}`,
+    fetch: async () => {
+        const commit = await importRelease(tag);
+        return { commit, upstream: commit };
+    },
+});
+
+const isAncestor = (older: string, newer: string): Promise<boolean> =>
+    git(["merge-base", "--is-ancestor", older, newer]).then(
+        () => true,
+        () => false,
+    );
+
+export const constructRelease = (version: string): Incoming => ({
+    name: `Construct ${version}`,
+    fetch: async () => {
+        if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Not a Construct release: ${version}`);
+        const [commit, upstream] = [`refs/construct/v${version}`, "refs/construct/upstream"];
+        await git([
+            "fetch",
+            "--quiet",
+            "--no-tags",
+            "origin",
+            `+refs/tags/v${version}:${commit}`,
+            `+refs/heads/upstream:${upstream}`,
+        ]);
+        // Someone who took a newer Element by themselves is ahead of the release, and stays there.
+        return { commit, upstream: (await isAncestor("upstream", upstream)) ? upstream : "upstream" };
+    },
+});
+
+/** Whether the checkout already has everything in a release of Construct. */
+export async function hasConstructRelease(version: string): Promise<boolean> {
+    return isAncestor((await constructRelease(version).fetch()).commit, "HEAD");
+}
+
 /**
  * Merges a release into the checkout. `resolve` is called with any conflicting files, `finish` once dependencies are
  * in to check the result. If anything fails the merge is undone completely.
  */
 export async function mergeRelease(
-    tag: string,
+    incoming: Incoming,
     onStep: (step: string) => void,
     resolve: (conflicts: string[]) => Promise<void>,
     finish: () => Promise<void>,
 ): Promise<void> {
-    onStep(`Fetching Element ${tag}`);
-    const release = await importRelease(tag);
+    onStep(`Fetching ${incoming.name}`);
+    const { commit, upstream } = await incoming.fetch();
     try {
-        await git(["merge", "--no-ff", "--no-commit", release]).catch(() => {}); // conflicts are handled below
+        await git(["merge", "--no-ff", "--no-commit", commit]).catch(() => {}); // conflicts are handled below
         const deleted = await git(["diff", "--name-only", "--diff-filter=U"]);
         const ours = new Set((await git(["ls-tree", "-r", "--name-only", "HEAD"])).split("\n"));
         const unmerged = deleted.split("\n").filter(Boolean);
@@ -129,8 +173,8 @@ export async function mergeRelease(
         await installDependencies();
         await finish();
         await git(["add", "--all"]);
-        await git(["commit", "--quiet", "-m", `Merge Element ${tag}`]);
-        await git(["branch", "--force", "upstream", release]);
+        await git(["commit", "--quiet", "-m", `Merge ${incoming.name}`]);
+        await git(["branch", "--force", "upstream", upstream]);
     } catch (error) {
         await git(["reset", "--hard", "--quiet", "HEAD"]);
         await installDependencies().catch(() => {});

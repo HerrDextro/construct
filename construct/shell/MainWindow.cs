@@ -19,6 +19,7 @@ internal sealed class MainWindow : Form
     private readonly System.Windows.Forms.Timer startupTimer = new() { Interval = StartupGraceMs };
     private readonly StaticServer server;
     private readonly Engine engine;
+    private readonly Updater updater;
     private CoreWebView2Notification? shownNotification;
     private string activeDir;
     private string? fallbackDir;
@@ -33,6 +34,7 @@ internal sealed class MainWindow : Form
         engine = new Engine(
             line => Post(line),
             () => Post(new JsonObject { ["event"] = "engine-exit" }.ToJsonString()));
+        updater = new Updater(profile, status => Post(new JsonObject { ["event"] = "update", ["data"] = status }.ToJsonString()));
 
         Text = "Construct";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -116,6 +118,15 @@ internal sealed class MainWindow : Form
                 break;
             case "shell.setup":
                 RunSetup();
+                break;
+            case "shell.startUpdater":
+                updater.Start();
+                break;
+            case "shell.checkForUpdate":
+                _ = updater.Check();
+                break;
+            case "shell.installUpdate":
+                if (updater.Install()) Quit();
                 break;
             case "shell.askForKey":
                 BeginInvoke(() => { if (ApiKey.Ask(this)) { engine.Restart(); Post("""{"event":"key-saved"}"""); } });
@@ -253,6 +264,7 @@ internal sealed class MainWindow : Form
         }
         quitting = true;
         tray.Visible = false;
+        updater.Dispose();
         server.Dispose();
         base.OnFormClosing(e);
     }

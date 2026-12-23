@@ -13,7 +13,7 @@ import { NeedsKeyError, runBuilder, runTalker, prompt } from "./agent.ts";
 import { activate, buildPackages, buildWeb, StepError, test, typecheck } from "./build.ts";
 import { dirtyFiles, git, requireClean, STATE_DIR } from "./git.ts";
 import { readRegistry, type RegistryEntry } from "./registry.ts";
-import { mergeRelease } from "./update.ts";
+import { constructRelease, elementRelease, hasConstructRelease, type Incoming, mergeRelease } from "./update.ts";
 
 export interface JobMessage {
     from: "you" | "agent";
@@ -221,29 +221,43 @@ export class Jobs {
 
     /** Merges a newer Element release, with an agent resolving any conflicts. */
     public upgrade(tag: string): Job {
+        return this.merge(
+            elementRelease(tag),
+            { needsReload: true },
+            `Construct is now on Element ${tag}. Reload to use it.`,
+        );
+    }
+
+    /** Merges a release of Construct with the user's own features. Null if there is nothing in it they lack. */
+    public async takeRelease(version: string): Promise<Job | null> {
+        if (await hasConstructRelease(version)) return null;
+        return this.merge(constructRelease(version), {}, `Your features now run on Construct ${version}.`);
+    }
+
+    private merge(incoming: Incoming, whenDone: Partial<Job>, message: string): Job {
+        const title = `Update to ${incoming.name}`;
         const job: Job = {
             id: randomUUID(),
             kind: "build",
-            title: `Update to Element ${tag}`,
+            title,
             status: "running",
-            messages: [{ from: "you", text: `Update to Element ${tag}` }],
+            messages: [{ from: "you", text: title }],
             startedAt: Date.now(),
         };
         this.jobs.set(job.id, job);
         this.start(job, () =>
             this.exclusive(async () => {
                 await requireClean();
-                const onStep = (step: string): void => this.update(job, { step });
                 await mergeRelease(
-                    tag,
-                    onStep,
+                    incoming,
+                    (step) => this.update(job, { step }),
                     async (conflicts) => {
-                        const task = `Element ${tag} is being merged into Construct. Resolve the merge conflicts in these files, keeping both Element's changes and Construct's features working. Do not run git merge, add or commit.\n\n${conflicts.join("\n")}`;
+                        const task = `${incoming.name} is being merged into this copy of Construct. Resolve the merge conflicts in these files, keeping both the release's changes and the features here working. Do not run git merge, add or commit.\n\n${conflicts.join("\n")}`;
                         await this.runBuilder(job, task);
                     },
                     async () => activate(await this.verifyWithFixes(job)),
                 );
-                this.finish(job, `Construct is now on Element ${tag}. Reload to use it.`, { needsReload: true });
+                this.finish(job, message, whenDone);
             }),
         );
         return job;

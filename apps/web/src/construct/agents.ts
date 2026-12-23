@@ -86,6 +86,30 @@ class Agents {
         this.receive(await host.call("update.apply", { tag }));
     }
 
+    /**
+     * Merges a release of Construct into the user's own copy of the source, on which their features are. Resolves to
+     * whether the app can be updated now: also when there is no such copy, but not when merging failed.
+     */
+    public async takeRelease(version: string): Promise<boolean> {
+        try {
+            const job = await host.call("release.apply", { version });
+            if (!job) return true;
+            this.set({ expanded: true });
+            this.receive(job);
+            return await new Promise((resolve) => {
+                const stop = host.on("job", ({ id, status }) => {
+                    if (id !== job.id || status === "running") return;
+                    stop();
+                    resolve(status === "done");
+                });
+            });
+        } catch (error) {
+            if (error instanceof WorkshopMissingError) return true;
+            this.set({ expanded: true, notice: { text: (error as Error).message, setup: false } });
+            return false;
+        }
+    }
+
     public async reply(id: string, text: string): Promise<void> {
         await host.call("jobs.reply", { id, text });
     }

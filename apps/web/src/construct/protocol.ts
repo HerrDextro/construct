@@ -66,6 +66,16 @@ export interface UpdateCheck {
     notes: string[];
 }
 
+/** How the app itself, rather than its engine, is doing with finding a newer release. */
+export interface AppUpdate {
+    /** `idle`: not looked yet. `unsupported`: a copy built from source. `ready`: downloaded. */
+    status: "idle" | "unsupported" | "checking" | "none" | "downloading" | "ready" | "error";
+    current: string;
+    version?: string;
+    notes?: string;
+    detail?: string;
+}
+
 export interface RoomContext {
     roomName: string;
     messages: { sender: string; time: string; body: string }[];
@@ -84,4 +94,6 @@ export interface Methods {
     "registry.setInstalled": { params: { id: string; installed: boolean }; result: null };
     "update.check": { params: undefined; result: UpdateCheck };
     "update.apply": { params: { tag: string }; result: Job };
+    /** Null when the workshop already has everything in that release. */
+    "release.apply": { params: { version: string }; result: Job | null };
 }

@@ -35,6 +35,7 @@ const methods: Record<string, (params: any) => unknown> = {
         jobs.setInstalled(id, installed),
     "update.check": () => checkForUpdate(),
     "update.apply": ({ tag }: { tag: string }) => jobs.upgrade(tag),
+    "release.apply": ({ version }: { version: string }) => jobs.takeRelease(version),
 };
 
 let pending = 0;

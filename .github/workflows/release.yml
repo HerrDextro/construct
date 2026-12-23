@@ -1,4 +1,5 @@
-# Builds the installer and publishes it. To release: git tag v1.0.0 && git push origin v1.0.0
+# Builds the installer and publishes it. Everyone's Construct then offers it, showing the tag's message as what's new.
+# To release: git tag -a v1.0.0 -m "What's new" && git push origin v1.0.0
 name: Release
 on:
     push:
@@ -22,6 +23,8 @@ jobs:
                   dotnet-version: 10.0.x
             - run: pnpm construct check
             - run: pnpm construct installer $env:GITHUB_REF_NAME.TrimStart('v')
-            - run: gh release create $env:GITHUB_REF_NAME .construct/installer/ConstructSetup.exe --generate-notes
+            - name: Fetch the tag's message, which checkout leaves out
+              run: git fetch --force origin "refs/tags/${env:GITHUB_REF_NAME}:refs/tags/${env:GITHUB_REF_NAME}"
+            - run: gh release create $env:GITHUB_REF_NAME .construct/installer/ConstructSetup.exe --notes-from-tag
               env:
                   GH_TOKEN: ${{ github.token }}

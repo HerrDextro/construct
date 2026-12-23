@@ -9,16 +9,74 @@ Please see LICENSE in the repository root for full details.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import ToastStore from "../stores/ToastStore";
+import { agents } from "./agents";
 import { ConstructPlatform } from "./ConstructPlatform";
+import { host } from "./host";
+import { type AppUpdate } from "./protocol";
+
+/** Stands in for the message the app sends. */
+const report = (data: AppUpdate): void => host["receive"]({ event: "update", data });
 
 describe("ConstructPlatform", () => {
-    afterEach(() => vi.unstubAllGlobals());
+    let platform: ConstructPlatform | undefined;
 
-    it("signs in as a desktop app, which may return to an address on this PC", async () => {
+    const create = (): ConstructPlatform => {
         const serviceWorker = { addEventListener: vi.fn(), register: async () => ({ update: async () => {} }) };
         vi.stubGlobal("navigator", { ...navigator, userAgent: "", serviceWorker });
-        const metadata = await new ConstructPlatform().getOAuthClientMetadata();
+        return (platform = new ConstructPlatform());
+    };
+
+    afterEach(() => {
+        platform?.destroy();
+        host["listeners"].clear();
+        ToastStore.sharedInstance().reset();
+        localStorage.clear();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it("signs in as a desktop app, which may return to an address on this PC", async () => {
+        const metadata = await create().getOAuthClientMetadata();
         expect(metadata.application_type).toBe("native");
         expect(metadata.redirect_uris?.[0]).toMatch(/^http:\/\/localhost/);
+    });
+
+    it("offers a downloaded update until it is put off", () => {
+        const toasts = (): string[] =>
+            ToastStore.sharedInstance()
+                .getToasts()
+                .map((toast) => toast.key);
+        const ready: AppUpdate = { status: "ready", current: "1.0.0", version: "1.1.0", notes: "New things" };
+        create();
+        report({ status: "downloading", current: "1.0.0", version: "1.1.0" });
+        expect(toasts()).toEqual([]);
+        report(ready);
+        expect(toasts()).toEqual(["update"]);
+        platform!.deferUpdate("1.1.0");
+        report(ready);
+        expect(toasts()).toEqual([]);
+    });
+
+    it("only installs once the user's own features are on the new version", async () => {
+        const tellShell = vi.spyOn(host, "tellShell").mockReturnValue();
+        const takeRelease = vi.spyOn(agents, "takeRelease").mockResolvedValue(false);
+        create();
+        report({ status: "ready", current: "1.0.0", version: "1.1.0" });
+        await platform!.installUpdate();
+        expect(takeRelease).toHaveBeenCalledWith("1.1.0");
+        expect(tellShell).not.toHaveBeenCalled();
+        takeRelease.mockResolvedValue(true);
+        await platform!.installUpdate();
+        expect(tellShell).toHaveBeenCalledWith("installUpdate");
+    });
+
+    it("leaves copies built from source to whoever builds them", async () => {
+        create();
+        report({ status: "unsupported", current: "0.0.0" });
+        expect(await platform!.canSelfUpdate()).toBe(false);
+        report({ status: "none", current: "1.0.0" });
+        expect(await platform!.canSelfUpdate()).toBe(true);
+        expect(await platform!.getAppVersion()).toMatch(/^1\.0\.0, on Element /);
     });
 });

@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type Job, type Methods } from "./protocol";
+import { type AppUpdate, type Job, type Methods } from "./protocol";
 
 /** The message channel WebView2 gives a page when it runs inside the Construct app. Absent in a normal browser. */
 interface WebViewChannel {
@@ -21,7 +21,10 @@ interface HostEvents {
     /** Only the client is installed, not the source and tools agents need. */
     "engine-missing": undefined;
     "key-saved": undefined;
+    "update": AppUpdate;
 }
+
+type ShellAction = "ready" | "reload" | "setup" | "askForKey" | "startUpdater" | "checkForUpdate" | "installUpdate";
 
 type Pending = { resolve: (value: any) => void; reject: (error: Error) => void };
 
@@ -63,7 +66,7 @@ class Host {
     }
 
     /** Tells the window itself to do something. */
-    public tellShell(action: "ready" | "reload" | "setup" | "askForKey"): void {
+    public tellShell(action: ShellAction): void {
         this.channel?.postMessage({ method: `shell.${action}` });
     }
 

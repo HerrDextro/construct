@@ -18,9 +18,9 @@ const INNO_SHA256 = "f780898e402ff80612cc8d9fcb8c6e02932bd1cb4c900ffdaa31f9341cf
 
 const run = (command: string, args: string[]): void => void execFileSync(command, args, { stdio: "inherit" });
 
-/** Publishes the Windows app. `standalone` includes .NET, for PCs that do not have it. */
-export function publishShell(output: string, standalone = false): void {
-    const extra = standalone ? ["--self-contained", "true"] : [];
+/** Publishes the Windows app. Given a release's version it updates itself and includes .NET, for PCs without it. */
+export function publishShell(output: string, release?: string): void {
+    const extra = release ? ["--self-contained", "true", `-p:Version=${release}`] : [];
     run("dotnet", ["publish", SHELL_PROJECT, "-c", "Release", "-o", output, "--nologo", "-v", "quiet", ...extra]);
 }
 
@@ -52,7 +52,7 @@ export async function buildInstaller(webBuild: string, version: string): Promise
     const app = path.join(STATE_DIR, "installer/app");
     const output = path.join(STATE_DIR, "installer");
     await fs.rm(app, { recursive: true, force: true });
-    publishShell(app, true);
+    publishShell(app, version);
     await fs.cp(path.join(STATE_DIR, "builds", webBuild), path.join(app, "web"), { recursive: true });
     run(await innoSetup(), [
         "/Qp",
