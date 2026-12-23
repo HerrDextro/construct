@@ -13,6 +13,7 @@ import { checked } from "../../apps/web/src/construct/recipes/recipe.ts";
 import { canContinue, runBuilder, runTalker, prompt } from "./agent.ts";
 import { activate, buildPackages, buildWeb, StepError, test, typecheck } from "./build.ts";
 import { dirtyFiles, git, requireClean, STATE_DIR } from "./git.ts";
+import { readManual } from "./manual.ts";
 import { NeedsKeyError } from "./models.ts";
 import { asRequest, type Recipe, review } from "./recipes.ts";
 import { readRegistry, type RegistryEntry } from "./registry.ts";
@@ -60,6 +61,7 @@ interface Route {
     kind: "chat" | "build";
     title: string;
     needsRoom: boolean;
+    needsManual: boolean;
     reply: string;
 }
 
@@ -77,9 +79,10 @@ const ROUTE_SCHEMA = {
         kind: { type: "string", enum: ["chat", "build"] },
         title: { type: "string" },
         needsRoom: { type: "boolean" },
+        needsManual: { type: "boolean" },
         reply: { type: "string" },
     },
-    required: ["kind", "title", "needsRoom", "reply"],
+    required: ["kind", "title", "needsRoom", "needsManual", "reply"],
 };
 
 const REPLY_SCHEMA = { type: "object", properties: { reply: { type: "string" } }, required: ["reply"] };
@@ -187,7 +190,7 @@ export class Jobs {
     public provideRoom(id: string, room: RoomContext): void {
         const job = this.get(id);
         if (job.status !== "needs-room") return;
-        this.start(job, () => this.talk(job, room));
+        this.start(job, () => this.talk(job, { room }));
     }
 
     public stop(id: string): void {
@@ -382,13 +385,15 @@ export class Jobs {
         }
         this.update(job, { kind: "chat", title: route.title });
         if (route.needsRoom) this.update(job, { status: "needs-room", step: "Reading the room" });
-        else if (typed.length > 1) await this.talk(job);
+        else if (typed.length > 1 || route.needsManual) await this.talk(job, { manual: route.needsManual });
         else this.finish(job, route.reply);
     }
 
-    private async talk(job: Job, room?: RoomContext): Promise<void> {
+    private async talk(job: Job, { room, manual }: { room?: RoomContext; manual?: boolean }): Promise<void> {
         const conversation = job.messages.map((m) => `${m.from === "you" ? "User" : "You"}: ${m.text}`).join("\n\n");
-        const context = room ? `<room>\n${JSON.stringify(room)}\n</room>\n\n` : "";
+        // The agent that reads this has no tools, so what it may need is put in front of it.
+        const guide = manual ? `<manual>\n${readManual()}\n</manual>\n\n` : "";
+        const context = guide + (room ? `<room>\n${JSON.stringify(room)}\n</room>\n\n` : "");
         const run = runTalker<{ reply: string }>(prompt("chat"), `${context}${conversation}`, REPLY_SCHEMA);
         this.stops.set(job.id, run.stop);
         const { output } = await run.result;
