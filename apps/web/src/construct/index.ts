@@ -8,6 +8,9 @@ Please see LICENSE in the repository root for full details.
 import React from "react";
 import { createRoot } from "react-dom/client";
 
+import dis from "../dispatcher/dispatcher";
+import { Action } from "../dispatcher/actions";
+import { waitForLogoutCleanup } from "../Lifecycle";
 import { agents } from "./agents";
 import { features } from "./features";
 import { allFeatures } from "./features/index";
@@ -18,6 +21,14 @@ import "./ui/construct.css";
 /** Starts everything Construct adds to Element. Called once, just before the app loads. */
 export function startConstruct(): void {
     features.start(allFeatures);
+    dis.register(({ action }) => {
+        if (action === Action.OnLoggedIn) features.save();
+        // This is sent just before the cleanup starts, so look for it a moment later.
+        if (action === Action.OnLoggedOut)
+            void Promise.resolve()
+                .then(waitForLogoutCleanup)
+                .then(() => features.save());
+    });
     if (!host.available) return;
 
     // The shell grants this without asking, as people expect of a desktop app. Element's settings can still turn it off.

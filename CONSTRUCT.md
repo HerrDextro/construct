@@ -38,6 +38,9 @@ The folder is found by itself, so there is no list to add it to. That is all it 
 without a reload, so `start` and what it returns must work at any time, more than once. `start` runs before the user is
 logged in: `MatrixClientPeg.get()` can still be null, and must not be called until it is needed.
 
+Features are on by default. Everyone who installs a release gets this code too, so set `onByDefault: false` on whatever
+would surprise a stranger.
+
 `features/message-select` is a complete example.
 
 **Hooking into Element.** Prefer what needs no change to Element's files: the dispatcher (`dispatcher/dispatcher`),
@@ -58,6 +61,7 @@ it fits every theme.
 ```sh
 pnpm construct check    # types and Construct's tests
 pnpm construct build    # build it and make it current; then Ctrl+R in the window
+pnpm construct installer 1.2.3    # make ConstructSetup.exe, as .github/workflows/release.yml does for every v* tag
 pnpm construct          # everything else
 ```
 

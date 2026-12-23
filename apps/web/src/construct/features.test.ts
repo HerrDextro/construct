@@ -44,6 +44,18 @@ describe("Features", () => {
         expect(afterReload.isOn("example")).toBe(false);
     });
 
+    it("keeps choices when Element clears storage on login", () => {
+        const features = new Features();
+        features.start([feature()]);
+        features.setOn("example", false);
+        localStorage.clear();
+        features.save();
+
+        const afterReload = new Features();
+        afterReload.start([feature()]);
+        expect(afterReload.isOn("example")).toBe(false);
+    });
+
     it("starts the rest when one feature is broken", () => {
         const broken = feature({
             id: "broken",

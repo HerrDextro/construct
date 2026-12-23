@@ -27,10 +27,12 @@ export class Features {
     private readonly running = new Map<string, () => void>();
     private readonly listeners = new Set<() => void>();
     private known: readonly Feature[] = [];
+    private choices: Record<string, boolean> = {};
 
     /** Starts every feature that is switched on. One that fails is logged and skipped, so it cannot stop the client. */
     public start(features: readonly Feature[]): void {
         this.known = features;
+        this.choices = this.load();
         for (const feature of features) if (this.wanted(feature)) this.turnOn(feature);
     }
 
@@ -43,10 +45,16 @@ export class Features {
     public setOn(id: string, on: boolean): void {
         const feature = this.get(id);
         if (!feature || this.isOn(id) === on) return;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...this.choices(), [id]: on }));
+        this.choices[id] = on;
+        this.save();
         if (on) this.turnOn(feature);
         else this.turnOff(id);
         this.listeners.forEach((listener) => listener());
+    }
+
+    /** Writes the choices to storage. Needed after Element clears it, which it does on every login and logout. */
+    public save(): void {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.choices));
     }
 
     public subscribe = (listener: () => void): (() => void) => {
@@ -55,10 +63,10 @@ export class Features {
     };
 
     private wanted(feature: Feature): boolean {
-        return this.choices()[feature.id] ?? feature.onByDefault ?? true;
+        return this.choices[feature.id] ?? feature.onByDefault ?? true;
     }
 
-    private choices(): Record<string, boolean> {
+    private load(): Record<string, boolean> {
         try {
             return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
         } catch {

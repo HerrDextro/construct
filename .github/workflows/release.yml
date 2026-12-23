@@ -1,0 +1,27 @@
+# Builds the installer and publishes it. To release: git tag v1.0.0 && git push origin v1.0.0
+name: Release
+on:
+    push:
+        tags: ["v*.*.*"]
+permissions:
+    contents: write
+jobs:
+    windows:
+        runs-on: windows-latest
+        steps:
+            - name: Keep line endings and long paths as they are
+              run: git config --global core.autocrlf false; git config --global core.longpaths true
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            # Installs pnpm, Node.js and the dependencies, as Element does
+            - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+              with:
+                  cache: true
+                  install: true
+            - uses: actions/setup-dotnet@v4
+              with:
+                  dotnet-version: 10.0.x
+            - run: pnpm construct check
+            - run: pnpm construct installer $env:GITHUB_REF_NAME.TrimStart('v')
+            - run: gh release create $env:GITHUB_REF_NAME .construct/installer/ConstructSetup.exe --generate-notes
+              env:
+                  GH_TOKEN: ${{ github.token }}

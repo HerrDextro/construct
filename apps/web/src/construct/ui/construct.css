@@ -122,8 +122,6 @@ body:has(.mx_Dialog_wrapper) .mx_ConstructDock {
     color: var(--cpd-color-text-success-primary);
 }
 .mx_ConstructAgent_messages {
-    max-height: 300px;
-    overflow-y: auto;
     overflow-wrap: anywhere;
 }
 .mx_ConstructAgent_you {

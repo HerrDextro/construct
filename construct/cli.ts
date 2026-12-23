@@ -17,6 +17,7 @@ import path from "node:path";
 import { activate, buildPackages, buildWeb, StepError, test, typecheck } from "./engine/build.ts";
 import { ROOT, STATE_DIR } from "./engine/git.ts";
 import { Jobs } from "./engine/jobs.ts";
+import { buildInstaller, publishShell } from "./engine/installer.ts";
 import { readRegistry } from "./engine/registry.ts";
 import { checkForUpdate } from "./engine/update.ts";
 
@@ -27,24 +28,6 @@ async function build(): Promise<void> {
     const name = await buildWeb();
     await activate(name);
     console.log(`Built ${name}. Reload Construct (Ctrl+R) to use it.`);
-}
-
-function buildShell(): void {
-    execFileSync(
-        "dotnet",
-        [
-            "publish",
-            path.join(ROOT, "construct/shell"),
-            "-c",
-            "Release",
-            "-o",
-            path.dirname(EXE),
-            "--nologo",
-            "-v",
-            "quiet",
-        ],
-        { stdio: "inherit" },
-    );
 }
 
 /** Puts Construct in the Start menu and on the desktop. */
@@ -83,9 +66,16 @@ const commands: Record<string, { help: string; run: (args: string[]) => Promise<
         help: "Build everything and add Construct to the Start menu and desktop",
         run: async () => {
             await build();
-            buildShell();
+            publishShell(path.dirname(EXE));
             createShortcuts();
             console.log("Construct is installed. Open it from the Start menu.");
+        },
+    },
+    installer: {
+        help: "Make ConstructSetup.exe to share: installer <version>",
+        run: async ([version = "0.0.0"]) => {
+            await buildPackages();
+            console.log(`Made ${await buildInstaller(await buildWeb(), version)}`);
         },
     },
     start: {
