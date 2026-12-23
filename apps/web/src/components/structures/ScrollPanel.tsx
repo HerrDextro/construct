@@ -571,6 +571,7 @@ export default class ScrollPanel extends React.Component<IProps> {
         // saved is to do the scroll, then save the updated state. (Calculating
         // it ourselves is hard, and we can't rely on an onScroll callback
         // happening, since there may be no user-visible change here).
+        this.scrollHold.letGo();
         const sn = this.getScrollNode();
         sn.scrollTop = sn.scrollHeight;
         this.saveScrollState();

@@ -10,8 +10,6 @@ import { selection } from "./selection";
 /** Room to leave above a held message for its action bar and the floating date. */
 const TOP_MARGIN = 56;
 
-const SCROLL_KEYS = ["PageUp", "PageDown", "Home", "End"];
-
 /**
  * Decides where a timeline that is following new messages should stop, so that the selected message stays reachable:
  *
@@ -19,11 +17,19 @@ const SCROLL_KEYS = ["PageUp", "PageDown", "Home", "End"];
  * - Otherwise it drifts up as messages arrive, like any other, until it gets to the top of the view and waits there.
  *
  * When the hold ends, the timeline catches up, unless the user has scrolled somewhere themselves in the meantime.
+ *
+ * It only ever decides about messages arriving. Once the user scrolls past the selected message they are done with it,
+ * and it must not pull them back.
  */
 export class ScrollHold {
     private held = false;
     /** Distance from the top of the view to the selected message, from when the pointer was last on it. */
     private pointerOffset: number | null = null;
+    private pointerY = 0;
+    /** The same distance for where it waits without the pointer. Less than the margin if it was that close already. */
+    private restOffset = TOP_MARGIN;
+    /** The user scrolled past it. */
+    private passed = false;
     private stopListening?: () => void;
     private readonly getScroller: () => HTMLElement | null;
     private readonly resume: () => void;
@@ -41,13 +47,11 @@ export class ScrollHold {
         const unsubscribe = selection.subscribe(this.onSelectionChange);
         const options = { capture: true, passive: true };
         document.addEventListener("pointermove", this.onPointerMove, options);
-        document.addEventListener("wheel", this.onUserScroll, options);
-        document.addEventListener("keydown", this.onKeyDown, options);
+        document.addEventListener("scroll", this.onScroll, options);
         this.stopListening = () => {
             unsubscribe();
             document.removeEventListener("pointermove", this.onPointerMove, options);
-            document.removeEventListener("wheel", this.onUserScroll, options);
-            document.removeEventListener("keydown", this.onKeyDown, options);
+            document.removeEventListener("scroll", this.onScroll, options);
         };
     }
 
@@ -57,14 +61,21 @@ export class ScrollHold {
         this.held = false;
     }
 
+    /** Called when the user asks for the newest message. */
+    public letGo(): void {
+        this.held = false;
+        this.pointerOffset = null;
+        this.passed = true;
+    }
+
     /** The scroll position to use instead of the bottom, or null if nothing needs holding. */
     public position(): number | null {
         const scroller = this.getScroller();
         const tile = this.findTile();
-        if (!scroller || !tile) return null;
+        if (!scroller || !tile || this.passed) return null;
 
         const offset = this.offsetOf(tile, scroller);
-        const wanted = scroller.scrollTop + offset - (this.pointerOffset ?? TOP_MARGIN);
+        const wanted = scroller.scrollTop + offset - (this.pointerOffset ?? this.restOffset);
         const bottom = scroller.scrollHeight - scroller.clientHeight;
         // Rounding makes positions within a pixel of the bottom count as the bottom.
         if (wanted >= bottom - 1) return null;
@@ -84,18 +95,23 @@ export class ScrollHold {
 
     private onSelectionChange = (): void => {
         this.pointerOffset = null;
+        this.passed = false;
         const tile = this.findTile();
+        const offset = tile ? this.offsetOf(tile, this.getScroller()!) : TOP_MARGIN;
+        this.restOffset = Math.min(TOP_MARGIN, offset);
         // It was selected by clicking on it, so that is where the pointer is.
-        if (tile?.matches(":hover")) this.pointerOffset = this.offsetOf(tile, this.getScroller()!);
+        if (tile?.matches(":hover")) this.pointerOffset = offset;
         this.release();
     };
 
     private onPointerMove = (event: PointerEvent): void => {
+        this.pointerY = event.clientY;
         if (!selection.eventId) return;
         const tile = this.findTile();
         if (tile && event.target instanceof Node && tile.contains(event.target)) {
             this.pointerOffset = this.offsetOf(tile, this.getScroller()!);
         } else if (this.pointerOffset !== null && !this.isInMenu(event.target)) {
+            this.restOffset = Math.min(TOP_MARGIN, this.pointerOffset);
             this.pointerOffset = null;
             this.release();
         }
@@ -106,20 +122,25 @@ export class ScrollHold {
         return target instanceof Element && target.closest(".mx_ContextualMenu_wrapper") !== null;
     }
 
-    private onKeyDown = (event: KeyboardEvent): void => {
-        if (SCROLL_KEYS.includes(event.key)) this.onUserScroll();
-    };
+    /** Follows where the user scrolls to, in whatever way. Holding moves the content, but not the message in view. */
+    private onScroll = (event: Event): void => {
+        const scroller = this.getScroller();
+        const tile = event.target === scroller ? this.findTile() : null;
+        if (!scroller || !tile) return;
+        const offset = this.offsetOf(tile, scroller);
+        if (Math.abs(offset - (this.pointerOffset ?? this.restOffset)) <= 1) return;
 
-    private onUserScroll = (): void => {
         this.held = false;
-        const tile = this.findTile();
-        if (tile && this.pointerOffset !== null) {
-            // Measure again once the scroll has happened.
-            requestAnimationFrame(() => {
-                const scroller = this.getScroller();
-                if (scroller && this.pointerOffset !== null) this.pointerOffset = this.offsetOf(tile, scroller);
-            });
+        if (this.pointerOffset !== null) {
+            const { top, bottom } = tile.getBoundingClientRect();
+            if (top <= this.pointerY && this.pointerY <= bottom) {
+                this.pointerOffset = offset;
+                return;
+            }
+            this.pointerOffset = null; // scrolled out from under the pointer, which gives no event of its own
         }
+        this.restOffset = TOP_MARGIN;
+        this.passed = offset < TOP_MARGIN - 1;
     };
 
     private release(): void {

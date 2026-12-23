@@ -21,6 +21,7 @@ class FakeTimeline {
     public readonly tile = document.createElement("div");
     /** Distance from the top of the content to the message. */
     public tileTop = 900;
+    public tileHeight = 60;
     public contentHeight = 1000;
 
     public constructor() {
@@ -34,7 +35,10 @@ class FakeTimeline {
         Object.defineProperty(this.scroller, "scrollHeight", { get: () => this.contentHeight });
         Object.defineProperty(this.scroller, "clientHeight", { get: () => VIEW_HEIGHT });
         this.scroller.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
-        this.tile.getBoundingClientRect = () => ({ top: this.tileTop - this.scroller.scrollTop }) as DOMRect;
+        this.tile.getBoundingClientRect = () => {
+            const top = this.tileTop - this.scroller.scrollTop;
+            return { top, bottom: top + this.tileHeight } as DOMRect;
+        };
         this.scroller.scrollTop = 500;
     }
 
@@ -42,13 +46,19 @@ class FakeTimeline {
         this.contentHeight += height;
     }
 
+    /** As the wheel, the scrollbar and the keyboard all do. */
+    public scrollTo(position: number): void {
+        this.scroller.scrollTop = position;
+        this.scroller.dispatchEvent(new Event("scroll"));
+    }
+
     public press(target: Element, x = 0): void {
         target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
         document.body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: x, clientY: 0 }));
     }
 
-    public movePointerTo(target: Element): void {
-        target.dispatchEvent(new PointerEvent("pointermove", { bubbles: true }));
+    public movePointerTo(target: Element, y = 0): void {
+        target.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientY: y }));
     }
 }
 
@@ -138,8 +148,44 @@ describe("message select", () => {
         timeline.movePointerTo(text());
         timeline.receiveMessages(300);
         hold.position();
-        timeline.scroller.dispatchEvent(new WheelEvent("wheel", { bubbles: true }));
+        timeline.scrollTo(300);
         timeline.movePointerTo(document.body);
         expect(resume).not.toHaveBeenCalled();
+    });
+
+    it("does not pull the user back up when they scroll past the message to the bottom", () => {
+        selection.select("$one");
+        timeline.receiveMessages(1000);
+        timeline.scrollTo(1500);
+        expect(hold.position()).toBeNull();
+        timeline.receiveMessages(300);
+        expect(hold.position()).toBeNull();
+        // Back in view, it is held again.
+        timeline.scrollTo(700);
+        expect(hold.position()).toBe(900 - 56);
+    });
+
+    it("notices when the message is scrolled out from under a pointer that lies still", () => {
+        selection.select("$one");
+        timeline.movePointerTo(text(), 420);
+        timeline.receiveMessages(1000);
+        timeline.scrollTo(1500);
+        timeline.receiveMessages(300);
+        expect(hold.position()).toBeNull();
+    });
+
+    it("goes to the newest message when asked to", () => {
+        selection.select("$one");
+        timeline.movePointerTo(text());
+        timeline.receiveMessages(1000);
+        hold.letGo();
+        expect(hold.position()).toBeNull();
+    });
+
+    it("never moves up for a message that was close to the top when it was clicked", () => {
+        timeline.tileTop = 520;
+        selection.select("$one");
+        timeline.receiveMessages(300);
+        expect(hold.position()).toBe(500);
     });
 });
