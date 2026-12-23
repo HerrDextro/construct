@@ -18,6 +18,9 @@ import { type Recipe } from "./recipes/recipe";
 const CONTEXT_MESSAGES = 200;
 const CONTEXT_MESSAGE_CHARS = 2000;
 
+const OLD_WORKSHOP =
+    "The features you built are on an older Construct, so they're not in use right now. You can bring them to this version, which takes a few minutes.";
+
 /** Where an agent was summoned, and so where its answer can be posted. */
 interface Origin {
     roomId: string;
@@ -28,6 +31,8 @@ interface Origin {
 export interface Notice {
     text: string;
     setup: boolean;
+    /** It was set up before, so that most of it is there already. */
+    again?: boolean;
 }
 
 export interface AgentsSnapshot {
@@ -116,6 +121,11 @@ class Agents {
             });
         } catch (error) {
             if (error instanceof WorkshopMissingError) return true;
+            // The very first version could not do this. The setup can.
+            if (/unknown method/i.test((error as Error).message)) {
+                this.set({ expanded: true, notice: { text: OLD_WORKSHOP, setup: true, again: true } });
+                return false;
+            }
             this.set({ expanded: true, notice: { text: (error as Error).message, setup: false } });
             return false;
         }

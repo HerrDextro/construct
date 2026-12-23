@@ -68,7 +68,7 @@ describe("ConstructPlatform", () => {
         expect(tellShell).not.toHaveBeenCalled();
         takeRelease.mockResolvedValue(true);
         await platform!.installUpdate();
-        expect(tellShell).toHaveBeenCalledWith("installUpdate");
+        expect(tellShell).toHaveBeenCalledWith("installUpdate", { unattended: false });
     });
 
     it("leaves copies built from source to whoever builds them", async () => {

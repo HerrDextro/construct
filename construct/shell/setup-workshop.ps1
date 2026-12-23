@@ -1,6 +1,6 @@
 # Sets up what agents need to change Construct: its source code, and the tools to build it.
 # Started by Construct itself the first time it is needed. Safe to run again if it was interrupted.
-param([string]$Profile = "$env:LOCALAPPDATA\Construct")
+param([string]$Profile = "$env:LOCALAPPDATA\Construct", [string]$Release = '0.0.0')
 
 $ErrorActionPreference = 'Stop'
 $repo = 'https://github.com/HerrDextro/construct.git'
@@ -56,6 +56,21 @@ try {
     if (-not (git config user.email)) {
         git config user.name 'Construct'
         git config user.email 'construct@localhost'
+    }
+
+    # A copy from before Construct could bring itself up to date. Newer ones do this from inside the app.
+    if ($Release -ne '0.0.0') {
+        Invoke-Step 'Looking for updates...' -Attempts 3 { git fetch --quiet origin "+refs/tags/v${Release}:refs/tags/v$Release" }
+        git merge-base --is-ancestor "v$Release" HEAD
+        if ($LASTEXITCODE -ne 0) {
+            if (git status --porcelain) { throw "There are changes in $source that aren't committed. Commit or discard them first." }
+            Write-Host "Adding what is new in $Release to your copy..." -ForegroundColor Cyan
+            git merge --quiet --no-edit "v$Release"
+            if ($LASTEXITCODE -ne 0) {
+                git merge --abort
+                throw "Your own features clash with version $Release. They are safe in $source, and Construct works without them."
+            }
+        }
     }
 
     if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {

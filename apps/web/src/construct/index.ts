@@ -16,6 +16,7 @@ import { features } from "./features";
 import { allFeatures } from "./features/index";
 import { host } from "./host";
 import { themes } from "./themes/store";
+import { updates } from "./updates";
 import { AgentDock } from "./ui/AgentDock";
 import "./ui/construct.css";
 
@@ -44,6 +45,7 @@ export function startConstruct(): void {
 function saveChoices(): void {
     features.save();
     themes.save();
+    updates.save();
 }
 
 /** Tells the shell this build works, once the app has visibly rendered. Without it, the shell restores the last one. */

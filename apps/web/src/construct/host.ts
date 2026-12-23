@@ -66,8 +66,8 @@ class Host {
     }
 
     /** Tells the window itself to do something. */
-    public tellShell(action: ShellAction): void {
-        this.channel?.postMessage({ method: `shell.${action}` });
+    public tellShell(action: ShellAction, params?: object): void {
+        this.channel?.postMessage({ method: `shell.${action}`, params });
     }
 
     /** Has the window ask the user for a provider's key, or forget it. The key itself never comes to this page. */

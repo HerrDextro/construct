@@ -28,9 +28,12 @@ internal sealed class MainWindow : Form
     private string? fallbackDir;
     private bool quitting;
     private bool toldAboutTray;
+    /// <summary>Started in the tray, and not opened yet.</summary>
+    private bool inBackground;
 
-    public MainWindow(int port, string buildDir)
+    public MainWindow(int port, string buildDir, bool inBackground)
     {
+        this.inBackground = inBackground;
         origin = $"http://localhost:{port}/";
         activeDir = buildDir;
         server = new StaticServer(origin, buildDir);
@@ -55,7 +58,21 @@ internal sealed class MainWindow : Form
         tray.BalloonTipClicked += (_, _) => { Reveal(); shownNotification?.ReportClicked(); };
         startupTimer.Tick += (_, _) => RollBack("The new build didn't start, so Construct went back to the last one.");
 
-        Load += async (_, _) => await StartBrowser();
+        HandleCreated += OnFirstHandle;
+    }
+
+    // Not when loading, which only happens once the window is shown.
+    private async void OnFirstHandle(object? sender, EventArgs e)
+    {
+        HandleCreated -= OnFirstHandle;
+        await Task.Yield();
+        await StartBrowser();
+    }
+
+    protected override void SetVisibleCore(bool value)
+    {
+        if (inBackground && !IsHandleCreated) CreateHandle();
+        base.SetVisibleCore(value && !inBackground);
     }
 
     private async Task StartBrowser()
@@ -130,7 +147,11 @@ internal sealed class MainWindow : Form
                 _ = updater.Check();
                 break;
             case "shell.installUpdate":
-                if (updater.Install()) Quit();
+                var unattended = JsonNode.Parse(json)?["params"]?["unattended"]?.GetValue<bool>() ?? false;
+                if (updater.Install(unattended, inTray: !Visible)) Quit();
+                break;
+            case "shell.reveal":
+                Reveal();
                 break;
             case "shell.askForKey":
                 var provider = JsonNode.Parse(json)?["params"]?["provider"]?.GetValue<string>() ?? "anthropic";
@@ -178,7 +199,7 @@ internal sealed class MainWindow : Form
     {
         var setup = Process.Start(new ProcessStartInfo("powershell")
         {
-            ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", Paths.SetupScript, "-Profile", profile },
+            ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", Paths.SetupScript, "-Profile", profile, "-Release", Paths.AppVersion.ToString() },
             UseShellExecute = true,
         });
         if (setup == null) return;
@@ -253,6 +274,7 @@ internal sealed class MainWindow : Form
 
     public void Reveal()
     {
+        inBackground = false;
         Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         Activate();

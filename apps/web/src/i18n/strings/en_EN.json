@@ -655,6 +655,7 @@
     "console_wait": "Wait!",
     "construct": {
         "agent_models": "Choose which AI models agents use",
+        "app_updates": "See whether there is a newer Construct",
         "browse_recipes": "Get features that other people thought of",
         "changes": "See and undo what has been changed in this client",
         "summon": "Summon an agent to help in this chat or change this client",

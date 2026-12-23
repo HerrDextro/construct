@@ -16,6 +16,7 @@ import { showToast as showUpdateToast } from "../toasts/UpdateToast";
 import WebPlatform from "../vector/platform/WebPlatform";
 import { host } from "./host";
 import { type AppUpdate } from "./protocol";
+import { updates } from "./updates";
 
 const CHECK_STATUS: Partial<Record<AppUpdate["status"], UpdateCheckStatus>> = {
     checking: UpdateCheckStatus.Checking,
@@ -27,11 +28,13 @@ const CHECK_STATUS: Partial<Record<AppUpdate["status"], UpdateCheckStatus>> = {
 
 /** What differs from Element in a browser when the client runs inside the Construct app. */
 export class ConstructPlatform extends WebPlatform {
-    private update?: AppUpdate;
-
     public constructor() {
         super();
         host.on("update", (update) => this.onUpdate(update));
+    }
+
+    private get update(): AppUpdate | undefined {
+        return updates.getSnapshot().update;
     }
 
     /** Homeservers only let desktop apps, not websites, send people back to an address on their own PC after signing in. */
@@ -41,7 +44,7 @@ export class ConstructPlatform extends WebPlatform {
 
     /** The name of this session in the user's list of devices. */
     public getDefaultDeviceDisplayName(): string {
-        return "Construct on Windows";
+        return navigator.userAgent.includes("Linux") ? "Construct on Linux" : "Construct on Windows";
     }
 
     public async getAppVersion(): Promise<string> {
@@ -64,15 +67,11 @@ export class ConstructPlatform extends WebPlatform {
 
     public startUpdateCheck(): void {
         super.startUpdateCheck();
-        host.tellShell("checkForUpdate");
+        updates.check();
     }
 
-    /** Brings the workshop up to date first, if there is one, so that the user's own features are kept. */
-    public async installUpdate(): Promise<void> {
-        const version = this.update?.version;
-        if (!version) return;
-        const { agents } = await import("./agents"); // the platform loads long before the rest of the app
-        if (await agents.takeRelease(version)) host.tellShell("installUpdate");
+    public installUpdate(): Promise<void> {
+        return updates.install();
     }
 
     protected onAction(payload: ActionPayload): void {
@@ -82,7 +81,7 @@ export class ConstructPlatform extends WebPlatform {
     }
 
     private onUpdate(update: AppUpdate): void {
-        this.update = update;
+        updates.receive(update);
         const status = CHECK_STATUS[update.status];
         if (status) dis.dispatch<CheckUpdatesPayload>({ action: Action.CheckUpdates, status, detail: update.detail });
         this.offerUpdate();
@@ -90,7 +89,7 @@ export class ConstructPlatform extends WebPlatform {
 
     private offerUpdate(): void {
         const { status, current, version, notes } = this.update ?? {};
-        if (status !== "ready" || !version || !this.shouldShowUpdate(version)) return;
+        if (status !== "ready" || !version || !this.shouldShowUpdate(version) || updates.shouldInstall()) return;
         // Without notes Element would list its own changes instead, between versions that are not its own.
         showUpdateToast(current!, version, notes?.trim() || `Construct ${version}`);
     }

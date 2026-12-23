@@ -28,7 +28,7 @@ internal static class Program
         }
 
         MainWindow window;
-        try { window = new MainWindow(port, build); }
+        try { window = new MainWindow(port, build, args.Contains("--background")); }
         catch (System.Net.HttpListenerException e) { Fail($"Construct needs port {port}, which is in use.\n\n{e.Message}"); return; }
 
         var registration = ThreadPool.RegisterWaitForSingleObject(

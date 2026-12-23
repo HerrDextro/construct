@@ -51,6 +51,17 @@ export const constructCommands = [
         },
     }),
     new Command({
+        command: "updates",
+        description: _td("construct|app_updates"),
+        category: CommandCategories.actions,
+        isEnabled: () => host.available,
+        hideCompletionAfterSpace: true,
+        runFn: () => {
+            openConstruct("updates");
+            return success();
+        },
+    }),
+    new Command({
         command: "construct",
         description: _td("construct|changes"),
         category: CommandCategories.actions,

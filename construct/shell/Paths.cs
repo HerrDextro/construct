@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -38,11 +39,30 @@ internal static class Paths
         Repo = candidates.Find(dir => File.Exists(Path.Combine(dir, "construct", "engine", "main.ts")));
     }
 
-    /// <summary>The directory to serve: the workshop's current build, else the bundled one, else null.</summary>
-    public static string? CurrentBuild() =>
-        ReadPointer().Build is { } build ? BuildDir(build)
-        : File.Exists(Path.Combine(Bundled, "index.html")) ? Bundled
-        : null;
+    /// <summary>This app's version. Zero for a copy built from source.</summary>
+    public static Version AppVersion { get; } = Assembly.GetExecutingAssembly().GetName().Version is { } version
+        ? new Version(version.Major, version.Minor, version.Build)
+        : new Version(0, 0, 0);
+
+    /// <summary>
+    /// The directory to serve: the workshop's current build, else the bundled one, else null. After installing a newer
+    /// app, the bundled one is used until the workshop, which has the user's own features, has caught up with it.
+    /// </summary>
+    public static string? CurrentBuild()
+    {
+        var bundled = File.Exists(Path.Combine(Bundled, "index.html")) ? Bundled : null;
+        return ReadPointer().Build is { } build && (bundled == null || !IsBehind(build)) ? BuildDir(build) : bundled;
+    }
+
+    /// <summary>Whether the workshop's build is left aside for being older than this app.</summary>
+    public static bool WorkshopIsBehind => ReadPointer().Build is { } build && IsBehind(build);
+
+    private static bool IsBehind(string build)
+    {
+        if (AppVersion == new Version(0, 0, 0)) return false;
+        try { return Version.Parse(File.ReadAllText(Path.Combine(BuildDir(build), "release.txt"))) < AppVersion; }
+        catch (Exception e) when (e is IOException or FormatException or ArgumentException) { return true; } // from before builds said this
+    }
 
     /// <summary>The build the engine wants served, and the one to fall back to if that does not start.</summary>
     public static (string? Build, string? Previous) ReadPointer()

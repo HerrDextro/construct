@@ -95,6 +95,10 @@ export interface AppUpdate {
     version?: string;
     notes?: string;
     detail?: string;
+    /** Installing asks for the password of the PC, so it cannot happen while nobody is there. */
+    needsPassword?: boolean;
+    /** The app is newer than the copy with the user's own features, so it shows the client it came with instead. */
+    workshopIsBehind?: boolean;
 }
 
 export interface RoomContext {

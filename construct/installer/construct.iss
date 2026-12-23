@@ -47,9 +47,16 @@ Name: "{autoprograms}\Construct"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\Construct"; Filename: "{app}\{#AppExe}"
 
 [Run]
-Filename: "{app}\{#AppExe}"; Flags: nowait
+Filename: "{app}\{#AppExe}"; Parameters: "{code:StartParameters}"; Flags: nowait
 
 [Code]
+{ An update that nobody asked for starts Construct in the tray again if it was there. See Updater.cs. }
+function StartParameters(Param: String): String;
+begin
+  if ExpandConstant('{param:BACKGROUND|0}') = '1' then
+    Result := '--background';
+end;
+
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
   Data: String;

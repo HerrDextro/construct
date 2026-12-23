@@ -11,7 +11,7 @@ import path from "node:path";
 
 import { checked } from "../../apps/web/src/construct/recipes/recipe.ts";
 import { canContinue, runBuilder, runTalker, prompt } from "./agent.ts";
-import { activate, buildPackages, buildWeb, StepError, test, typecheck } from "./build.ts";
+import { activate, buildPackages, buildWeb, builtRelease, StepError, test, typecheck } from "./build.ts";
 import { dirtyFiles, git, requireClean, STATE_DIR } from "./git.ts";
 import { readManual } from "./manual.ts";
 import { NeedsKeyError } from "./models.ts";
@@ -310,14 +310,30 @@ export class Jobs {
         );
     }
 
-    /** Merges a release of Construct with the user's own features. Null if there is nothing in it they lack. */
+    /**
+     * Merges a release of Construct with the user's own features. Null if the client they use has everything in it
+     * already.
+     */
     public async takeRelease(version: string): Promise<Job | null> {
-        if (await hasConstructRelease(version)) return null;
-        return this.merge(constructRelease(version), {}, `Your features now run on Construct ${version}.`);
+        const message = `Your features now run on Construct ${version}.`;
+        if (!(await hasConstructRelease(version))) {
+            return this.merge(constructRelease(version), { needsReload: true }, message);
+        }
+        const built = await builtRelease();
+        if (built && built.localeCompare(version, "en", { numeric: true }) >= 0) return null;
+        // The source is up to date, but the build in use was made before it was.
+        const job = this.create(`Update to Construct ${version}`);
+        this.start(job, () =>
+            this.changing(job, async () => {
+                await activate(await this.verifyWithFixes(job));
+                this.finish(job, message, { needsReload: true });
+            }),
+        );
+        return job;
     }
 
-    private merge(incoming: Incoming, whenDone: Partial<Job>, message: string): Job {
-        const title = `Update to ${incoming.name}`;
+    /** A job of the engine itself rather than of an agent. */
+    private create(title: string): Job {
         const job: Job = {
             id: randomUUID(),
             kind: "build",
@@ -327,6 +343,11 @@ export class Jobs {
             startedAt: Date.now(),
         };
         this.jobs.set(job.id, job);
+        return job;
+    }
+
+    private merge(incoming: Incoming, whenDone: Partial<Job>, message: string): Job {
+        const job = this.create(`Update to ${incoming.name}`);
         this.start(job, () =>
             this.exclusive(async () => {
                 await requireClean();

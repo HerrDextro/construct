@@ -182,7 +182,7 @@ function NoticeCard({ notice }: { notice: Notice }): JSX.Element {
     return (
         <article className="mx_ConstructAgent">
             <header>
-                <h3>{notice.setup ? "Set up agents" : "That didn't work"}</h3>
+                <h3>{notice.again ? "Your own features" : notice.setup ? "Set up agents" : "That didn't work"}</h3>
                 <button
                     type="button"
                     className="mx_ConstructDock_icon"
@@ -195,13 +195,15 @@ function NoticeCard({ notice }: { notice: Notice }): JSX.Element {
             <p>{notice.text}</p>
             {notice.setup && (
                 <>
-                    <p>
-                        This downloads Construct's source and the tools to build it, about 4 GB. You can keep chatting
-                        meanwhile.
-                    </p>
+                    {!notice.again && (
+                        <p>
+                            This downloads Construct's source and the tools to build it, about 4 GB. You can keep
+                            chatting meanwhile.
+                        </p>
+                    )}
                     <footer>
                         <Button size="md" onClick={() => host.tellShell("setup")}>
-                            Set up
+                            {notice.again ? "Bring them along" : "Set up"}
                         </Button>
                     </footer>
                 </>

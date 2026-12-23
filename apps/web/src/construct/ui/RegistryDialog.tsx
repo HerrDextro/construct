@@ -16,6 +16,7 @@ import { host } from "../host";
 import { ModelsPanel } from "./ModelsPanel";
 import { RecipesPanel } from "./RecipesPanel";
 import { ShareRecipe } from "./ShareRecipe";
+import { UpdatesPanel } from "./UpdatesPanel";
 import { type FileChange, type Registry, type RegistryEntry, type UpdateCheck } from "../protocol";
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -255,9 +256,14 @@ function ElementDetails({ registry, onLeave }: { registry: Registry; onLeave: ()
     );
 }
 
-export type ConstructTab = "changes" | "recipes" | "models";
+export type ConstructTab = "changes" | "recipes" | "models" | "updates";
 
-const TABS: Record<ConstructTab, string> = { changes: "Changes", recipes: "Recipes", models: "Models" };
+const TABS: Record<ConstructTab, string> = {
+    changes: "Changes",
+    recipes: "Recipes",
+    models: "Models",
+    updates: "Updates",
+};
 
 interface RegistryDialogProps {
     /** Which part to open. */
@@ -317,7 +323,7 @@ function Changes({ entryId, onFinished }: Omit<RegistryDialogProps, "tab">): JSX
     );
 }
 
-/** The window behind the rabbit: what was changed, what others came up with, and which models do the work. */
+/** The window behind the rabbit: what was changed, what others came up with, which models do the work, and updates. */
 export function RegistryDialog({ tab = "changes", entryId, onFinished }: RegistryDialogProps): JSX.Element {
     const [current, setCurrent] = useState(tab);
     return (
@@ -332,6 +338,7 @@ export function RegistryDialog({ tab = "changes", entryId, onFinished }: Registr
             {current === "changes" && <Changes entryId={entryId} onFinished={onFinished} />}
             {current === "recipes" && <RecipesPanel onLeave={onFinished} />}
             {current === "models" && <ModelsPanel />}
+            {current === "updates" && <UpdatesPanel />}
         </BaseDialog>
     );
 }

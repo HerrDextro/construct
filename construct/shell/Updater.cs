@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net.Http.Headers;
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -22,7 +21,7 @@ internal sealed class Updater(string profile, Action<JsonObject> report) : IDisp
         Environment.GetEnvironmentVariable("CONSTRUCT_RELEASE_URL")
         ?? "https://api.github.com/repos/HerrDextro/construct/releases/latest";
 
-    private static readonly Version Current = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
+    private static readonly Version Current = Paths.AppVersion;
 
     private readonly HttpClient http = NewClient();
     private readonly SemaphoreSlim checking = new(1, 1);
@@ -31,7 +30,7 @@ internal sealed class Updater(string profile, Action<JsonObject> report) : IDisp
     private string? installer;
 
     /// <summary>Copies built from source have no version: `pnpm construct` and agents keep those up to date.</summary>
-    private static bool IsRelease => Current > new Version(0, 0, 0, 0);
+    private static bool IsRelease => Current > new Version(0, 0, 0);
 
     /// <summary>Called whenever the page loads. Tells it how things stand, and starts looking if this is the first time.</summary>
     public void Start()
@@ -48,7 +47,7 @@ internal sealed class Updater(string profile, Action<JsonObject> report) : IDisp
             Report(Status("checking"));
             var release = JsonNode.Parse(await http.GetStringAsync(Source))!;
             var version = Version.Parse(release["tag_name"]!.GetValue<string>().TrimStart('v'));
-            if (version <= new Version(Current.Major, Current.Minor, Current.Build))
+            if (version <= Current)
             {
                 Report(Status("none"));
                 return;
@@ -68,11 +67,19 @@ internal sealed class Updater(string profile, Action<JsonObject> report) : IDisp
         finally { checking.Release(); }
     }
 
-    /// <summary>Starts the downloaded installer, which replaces this app and opens the new one. False if there is none.</summary>
-    public bool Install()
+    /// <summary>
+    /// Starts the downloaded installer, which replaces this app and opens the new one. False if there is none. When
+    /// nobody asked for it, nothing of it is seen, and an app that was in the tray goes back there.
+    /// </summary>
+    public bool Install(bool unattended, bool inTray)
     {
         if (installer == null || !File.Exists(installer)) return false;
-        Process.Start(new ProcessStartInfo(installer) { ArgumentList = { "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART" } });
+        var start = new ProcessStartInfo(installer)
+        {
+            ArgumentList = { unattended ? "/VERYSILENT" : "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART" },
+        };
+        if (unattended && inTray) start.ArgumentList.Add("/BACKGROUND=1");
+        Process.Start(start);
         return true;
     }
 
@@ -115,6 +122,7 @@ internal sealed class Updater(string profile, Action<JsonObject> report) : IDisp
         ["version"] = version?.ToString(3),
         ["notes"] = notes,
         ["detail"] = detail,
+        ["workshopIsBehind"] = Paths.WorkshopIsBehind,
     };
 
     private static HttpClient NewClient()

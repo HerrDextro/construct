@@ -130,6 +130,12 @@ async function readPointer(): Promise<string | null> {
     }
 }
 
+/** The release of Construct that the current build was made from, if it says so. */
+export async function builtRelease(): Promise<string | undefined> {
+    const build = await readPointer();
+    return build ? fs.readFile(path.join(BUILDS, build, "release.txt"), "utf8").catch(() => undefined) : undefined;
+}
+
 /** Points the shell at a build. It takes effect when the window next reloads. */
 export async function activate(build: string): Promise<void> {
     const previous = await readPointer();
