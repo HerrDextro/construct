@@ -10,6 +10,7 @@ import { Button } from "@vector-im/compound-web";
 
 import { agents } from "../agents";
 import { host, WorkshopMissingError } from "../host";
+import { SetupOffer } from "./SetupOffer";
 import { type ModelChoice, type ModelSettings, type Role } from "../protocol";
 
 const ROLES: Record<Role, { title: string; note: string }> = {
@@ -154,16 +155,7 @@ export function ModelsPanel(): JSX.Element {
         return host.on("key-saved", load);
     }, []);
 
-    if (settings instanceof WorkshopMissingError) {
-        return (
-            <div className="mx_ConstructRegistry_details">
-                <p>{settings.message} It downloads about 4 GB.</p>
-                <Button size="md" onClick={() => host.tellShell("setup")}>
-                    Set up
-                </Button>
-            </div>
-        );
-    }
+    if (settings instanceof WorkshopMissingError) return <SetupOffer />;
     if (settings instanceof Error) return <p role="alert">{settings.message}</p>;
     if (!settings) return <p role="status">Reading your settings…</p>;
     return (
@@ -173,8 +165,8 @@ export function ModelsPanel(): JSX.Element {
             ))}
             <h3>Providers</h3>
             <p className="mx_ConstructRegistry_meta">
-                Keys are stored encrypted on this PC. What you ask an agent goes to the provider you chose for it,
-                including messages from encrypted rooms when you ask about those.
+                Keys are stored on this PC, and never shown to this page. What you ask an agent goes to the provider you
+                chose for it, including messages from encrypted rooms when you ask about those.
             </p>
             <ul className="mx_ConstructModels_providers">
                 {settings.providers.map(({ id, name, ready, needsKey, url }) => (

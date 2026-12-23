@@ -25,22 +25,22 @@ const mentions = (names: string[]): void => {
 };
 
 // Without these, adding something and forgetting the manual would leave agents giving wrong directions.
-test("the manual knows every command", () => {
+void test("the manual knows every command", () => {
     mentions(every(source("apps/web/src/construct/commands.ts"), /command: "(\w+)"/g).map((name) => `/${name}`));
 });
 
-test("the manual knows every tab behind the rabbit", () => {
+void test("the manual knows every tab behind the rabbit", () => {
     const tabs = source("apps/web/src/construct/ui/RegistryDialog.tsx").match(/const TABS[^{]*\{([^}]*)\}/)![1];
     mentions(every(tabs, /: "(\w+)"/g).map((name) => `Rabbit → **${name}**`));
 });
 
-test("the manual knows every provider", () => {
+void test("the manual knows every provider", () => {
     const providers: { name: string }[] = JSON.parse(source("construct/providers.json"));
     mentions(providers.map(({ name }) => name));
 });
 
 // Falls back on what the feature says about itself, so this only fails for one that has neither.
-test("the manual knows every feature", () => {
+void test("the manual knows every feature", () => {
     const folder = "apps/web/src/construct/features";
     const ids = readdirSync(path.join(ROOT, folder), { withFileTypes: true }).filter((entry) => entry.isDirectory());
     mentions(

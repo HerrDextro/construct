@@ -60,10 +60,10 @@ export function UpdatesPanel(): JSX.Element {
             )}
             {status !== "unsupported" && !needsPassword && (
                 <label className="mx_ConstructSwitch">
+                    {/* oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- a checkbox reports `checked` itself */}
                     <input
                         type="checkbox"
                         role="switch"
-                        // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- a checkbox reports `checked` itself
                         checked={automatic}
                         onChange={() => updates.setAutomatic(!automatic)}
                     />

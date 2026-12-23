@@ -36,6 +36,8 @@ export class Features {
         for (const feature of features) if (this.wanted(feature)) this.turnOn(feature);
     }
 
+    public list = (): readonly Feature[] => this.known;
+
     public get(id: string): Feature | undefined {
         return this.known.find((feature) => feature.id === id);
     }

@@ -256,6 +256,9 @@ body:has(.mx_Dialog_wrapper) .mx_ConstructDock {
     overflow-y: auto;
     padding-right: var(--cpd-space-3x);
 }
+.mx_ConstructTabs + .mx_ConstructRegistry_details {
+    margin-top: var(--cpd-space-4x);
+}
 .mx_ConstructRegistry_details h2 {
     margin: 0;
     font: var(--cpd-font-heading-md-semibold);

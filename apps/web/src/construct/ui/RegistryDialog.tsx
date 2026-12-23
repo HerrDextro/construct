@@ -12,9 +12,10 @@ import classNames from "classnames";
 import BaseDialog from "../../components/views/dialogs/BaseDialog";
 import { agents } from "../agents";
 import { features } from "../features";
-import { host } from "../host";
+import { host, WorkshopMissingError } from "../host";
 import { ModelsPanel } from "./ModelsPanel";
 import { RecipesPanel } from "./RecipesPanel";
+import { SetupOffer } from "./SetupOffer";
 import { ShareRecipe } from "./ShareRecipe";
 import { UpdatesPanel } from "./UpdatesPanel";
 import { type FileChange, type Registry, type RegistryEntry, type UpdateCheck } from "../protocol";
@@ -97,7 +98,8 @@ function FileRow({ entry, file }: { entry: RegistryEntry; file: FileChange }): J
     );
 }
 
-function FeatureSwitch({ id }: { id: string }): JSX.Element | null {
+/** One feature's switch. Its name is only needed where it is not above it already. */
+function FeatureSwitch({ id, named = false }: { id: string; named?: boolean }): JSX.Element | null {
     const on = useSyncExternalStore(features.subscribe, () => features.isOn(id));
     const feature = features.get(id);
     if (!feature) return null;
@@ -106,7 +108,7 @@ function FeatureSwitch({ id }: { id: string }): JSX.Element | null {
             {/* oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- a checkbox reports `checked` itself */}
             <input type="checkbox" role="switch" checked={on} onChange={() => features.setOn(id, !on)} />
             <span>
-                {on ? "On" : "Off"}
+                {named ? feature.name : on ? "On" : "Off"}
                 <small>{feature.description}</small>
             </span>
         </label>
@@ -284,6 +286,19 @@ function Changes({ entryId, onFinished }: Omit<RegistryDialogProps, "tab">): JSX
     const load = useCallback(() => void host.call("registry.read").then(setRegistry, setRegistry), []);
     useEffect(load, [load]);
 
+    if (registry instanceof WorkshopMissingError) {
+        return (
+            <>
+                <SetupOffer />
+                <div className="mx_ConstructRegistry_details">
+                    <h3>Features</h3>
+                    {features.list().map(({ id }) => (
+                        <FeatureSwitch key={id} id={id} named />
+                    ))}
+                </div>
+            </>
+        );
+    }
     if (registry instanceof Error) return <p role="alert">{registry.message}</p>;
     if (!registry) return <p role="status">Reading the change history…</p>;
     const newestFirst = [...registry.entries].reverse();
