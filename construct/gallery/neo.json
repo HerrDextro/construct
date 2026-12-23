@@ -1,0 +1,21 @@
+{
+    "name": "Neo",
+    "dark": true,
+    "background": "#120d0d",
+    "sidebar": "#0e0b0b",
+    "text": "#ffffff",
+    "accent": "#00ff5e",
+    "author": "Neo-default",
+    "link": "#00ff5e",
+    "danger": "#ff0400",
+    "mono": true,
+    "areas": {
+        "spaces": {
+            "background": "#201e1e"
+        }
+    },
+    "wallpaper": {
+        "image": "canyon",
+        "strength": 30
+    }
+}
