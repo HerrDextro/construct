@@ -1,0 +1,10 @@
+{
+    "name": "White Room",
+    "author": "Construct",
+    "dark": false,
+    "background": "#ffffff",
+    "sidebar": "#f6f6f6",
+    "text": "#141414",
+    "accent": "#3a3a3a",
+    "mono": true
+}

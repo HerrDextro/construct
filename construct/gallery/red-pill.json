@@ -1,0 +1,11 @@
+{
+    "name": "Red Pill",
+    "author": "Construct",
+    "dark": true,
+    "background": "#170b0c",
+    "sidebar": "#0c0506",
+    "text": "#f8e8e6",
+    "accent": "#f2433a",
+    "danger": "#ff9b6a",
+    "wallpaper": { "image": "sentinel", "strength": 14 }
+}

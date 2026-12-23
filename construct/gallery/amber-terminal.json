@@ -1,0 +1,10 @@
+{
+    "name": "Amber Terminal",
+    "author": "Construct",
+    "dark": true,
+    "background": "#0d0800",
+    "sidebar": "#050300",
+    "text": "#ffd58a",
+    "accent": "#ffab1a",
+    "mono": true
+}

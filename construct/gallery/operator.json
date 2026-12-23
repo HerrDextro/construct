@@ -1,0 +1,11 @@
+{
+    "name": "Operator",
+    "author": "Construct",
+    "dark": true,
+    "background": "#050a06",
+    "sidebar": "#000000",
+    "text": "#a6f5b8",
+    "accent": "#22e055",
+    "mono": true,
+    "wallpaper": { "image": "canyon", "strength": 12 }
+}

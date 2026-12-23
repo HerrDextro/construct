@@ -42,7 +42,10 @@ export async function readThemes(folder: string): Promise<(Theme & { id: string 
     );
 }
 
-/** Writes the config the client loads: construct/config.json plus every theme and background picture. */
+/**
+ * Writes the config the client loads: construct/config.json plus every theme and background picture. Next to it goes
+ * the gallery as it is now, for when the client cannot reach the newest one.
+ */
 export async function writeConfig(outputPath: string): Promise<void> {
     const config = JSON.parse(await fs.readFile(path.join(CONSTRUCT, "config.json"), "utf8"));
     const [themes, pictures] = await Promise.all([
@@ -57,4 +60,6 @@ export async function writeConfig(outputPath: string): Promise<void> {
     };
     await addSplash(outputPath, config.branding.welcome_background_url);
     await fs.writeFile(path.join(outputPath, "config.json"), JSON.stringify(config));
+    const gallery = await readThemes(path.join(CONSTRUCT, "gallery"));
+    await fs.writeFile(path.join(outputPath, "gallery.json"), JSON.stringify({ themes: gallery }));
 }

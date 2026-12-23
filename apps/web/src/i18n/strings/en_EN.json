@@ -655,7 +655,8 @@
     "console_wait": "Wait!",
     "construct": {
         "changes": "See and undo what has been changed in this client",
-        "summon": "Summon an agent to help in this chat or change this client"
+        "summon": "Summon an agent to help in this chat or change this client",
+        "theme": "Make or get themes"
     },
     "create_room": {
         "action_create_room": "Create room",

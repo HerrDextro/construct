@@ -1,0 +1,10 @@
+{
+    "name": "Cookie Jar",
+    "author": "Construct",
+    "dark": false,
+    "background": "#fbf3e4",
+    "sidebar": "#e9dcc3",
+    "text": "#3a2a1a",
+    "accent": "#4d7038",
+    "areas": { "spaces": { "background": "#4a5d3a", "text": "#fbf3e4", "accent": "#f3cf7a" } }
+}

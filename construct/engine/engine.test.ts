@@ -6,9 +6,14 @@ Please see LICENSE in the repository root for full details.
 */
 
 import assert from "node:assert/strict";
+import path from "node:path";
 import { describe, it } from "node:test";
 
+import { type Theme } from "../../apps/web/src/construct/themes/theme.ts";
+import { findProblems } from "./gallery.ts";
+import { ROOT } from "./git.ts";
 import { groupCommits, readTrailers } from "./registry.ts";
+import { readThemes } from "./themes.ts";
 
 type Commit = Parameters<typeof groupCommits>[0][number];
 
@@ -49,5 +54,40 @@ void describe("readTrailers", () => {
     void it("finds them even when a tool signed the commit below them", () => {
         const body = "Does x.\n\nConstruct-Feature: x\nConstruct-Name: X\n\nCo-Authored-By: Someone <a@b.c>\n";
         assert.deepEqual(readTrailers(body), { Feature: "x", Name: "X" });
+    });
+});
+
+void describe("gallery", () => {
+    const theme = (id: string, change: Partial<Theme> = {}): Theme & { id: string } => ({
+        id,
+        name: id,
+        dark: true,
+        background: "#101010",
+        sidebar: "#080808",
+        text: "#f0f0f0",
+        accent: "#30c060",
+        ...change,
+    });
+
+    void it("accepts what is in it now", async () => {
+        const [gallery, builtIn] = await Promise.all(
+            ["gallery", "themes"].map((name) => readThemes(path.join(ROOT, "construct", name))),
+        );
+        assert.deepEqual(findProblems(gallery, builtIn), []);
+    });
+
+    void it("refuses copies, taken names and unreadable text", () => {
+        const problems = findProblems(
+            [
+                theme("copy", { accent: "#32c062" }),
+                theme("Original", { background: "#401020" }),
+                theme("murky", { background: "#203040", text: "#405060" }),
+            ],
+            [theme("original")],
+        );
+        assert.equal(problems.length, 3);
+        assert.match(problems[0], /copy\.json looks the same as "original"/);
+        assert.match(problems[1], /already is a theme called/);
+        assert.match(problems[2], /hard to read/);
     });
 });

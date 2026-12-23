@@ -1,0 +1,10 @@
+{
+    "name": "Nebuchadnezzar",
+    "author": "Construct",
+    "dark": true,
+    "background": "#1c2327",
+    "sidebar": "#14191c",
+    "text": "#dde6e8",
+    "accent": "#e08a4c",
+    "areas": { "spaces": { "background": "#0d1113" }, "composer": { "background": "#232c31" } }
+}

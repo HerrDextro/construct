@@ -10,6 +10,7 @@ import { Command } from "../slash-commands/command";
 import { CommandCategories } from "../slash-commands/interface";
 import { reject, success } from "../slash-commands/utils";
 import { agents } from "./agents";
+import { panel } from "./features/theme-editor/panel";
 import { host } from "./host";
 import { openRegistry } from "./ui/openRegistry";
 
@@ -35,6 +36,17 @@ export const constructCommands = [
         hideCompletionAfterSpace: true,
         runFn: () => {
             openRegistry();
+            return success();
+        },
+    }),
+    new Command({
+        command: "theme",
+        description: _td("construct|theme"),
+        category: CommandCategories.actions,
+        isEnabled: () => panel.getSnapshot().enabled,
+        hideCompletionAfterSpace: true,
+        runFn: () => {
+            panel.go({ name: "list" });
             return success();
         },
     }),

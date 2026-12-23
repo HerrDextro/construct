@@ -1,0 +1,307 @@
+/*
+Copyright 2026 HerrDextro
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+/*
+ * The panel keeps colours of its own, whatever the theme: it has to stay readable while someone makes the rest of the
+ * window black on black, and a neutral grey does not change how the colours next to it look.
+ */
+.mx_ConstructThemes {
+    --panel: #202020;
+    --raised: #2e2e2e;
+    --line: #454545;
+    --text: #f2f2f2;
+    --muted: #b4b4b4;
+    --strong: #f2f2f2;
+
+    position: fixed;
+    top: 12px;
+    bottom: 12px;
+    z-index: 110;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(360px, calc(100vw - 24px));
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--text);
+    color-scheme: dark;
+    font: var(--cpd-font-body-md-regular);
+    box-shadow: 0 8px 32px rgb(0 0 0 / 0.4);
+}
+.mx_ConstructThemes[data-side="right"] {
+    right: 12px;
+}
+.mx_ConstructThemes[data-side="left"] {
+    left: 12px;
+}
+body:has(.mx_Dialog_wrapper) .mx_ConstructThemes {
+    display: none;
+}
+/* The app makes room for it, so that nothing being coloured is hidden behind it. */
+@media (min-width: 900px) {
+    body:has(.mx_ConstructThemes) #matrixchat {
+        width: calc(100% - 384px);
+    }
+    body:has(.mx_ConstructThemes[data-side="left"]) #matrixchat {
+        margin-left: 384px;
+    }
+}
+
+.mx_ConstructThemes header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 12px 12px 16px;
+    border-bottom: 1px solid var(--line);
+}
+.mx_ConstructThemes h2 {
+    flex: 1;
+    margin: 0;
+    font: var(--cpd-font-body-lg-semibold);
+}
+.mx_ConstructThemes h3 {
+    margin: 0 0 8px;
+    font: var(--cpd-font-body-md-semibold);
+}
+.mx_ConstructThemes h4 {
+    margin: 12px 0 4px;
+    color: var(--muted);
+    font: var(--cpd-font-body-sm-semibold);
+}
+.mx_ConstructThemes p {
+    margin: 8px 0 0;
+}
+.mx_ConstructThemes small,
+.mx_ConstructThemes .mx_ConstructSwitch small,
+.mx_ConstructThemes .mx_ConstructThemes_hint {
+    color: var(--muted);
+    font: var(--cpd-font-body-sm-regular);
+}
+.mx_ConstructThemes [role="alert"],
+.mx_ConstructThemes .mx_ConstructThemes_warning {
+    color: #ffb454;
+}
+.mx_ConstructThemes_page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 16px;
+    overflow-y: auto;
+}
+
+/* --- Controls --- */
+
+.mx_ConstructThemes button {
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--raised);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+.mx_ConstructThemes button:hover:not(:disabled) {
+    border-color: var(--muted);
+}
+.mx_ConstructThemes button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+.mx_ConstructThemes :is(button, input, textarea, summary):focus-visible {
+    outline: 2px solid var(--strong);
+    outline-offset: 2px;
+}
+.mx_ConstructThemes button.mx_ConstructThemes_primary,
+.mx_ConstructThemes button[aria-pressed="true"].mx_ConstructThemes_wide {
+    border-color: var(--strong);
+    background: var(--strong);
+    color: #161616;
+}
+.mx_ConstructThemes button.mx_ConstructThemes_wide {
+    width: 100%;
+}
+.mx_ConstructThemes button.mx_ConstructThemes_link {
+    min-height: 0;
+    padding: 2px 4px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    text-decoration: underline;
+}
+.mx_ConstructThemes_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.mx_ConstructThemes :is(input[type="text"], input[type="search"], textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #161616;
+    color: var(--text);
+    font: inherit;
+}
+.mx_ConstructThemes textarea {
+    resize: vertical;
+    font-family: monospace;
+}
+.mx_ConstructThemes [aria-invalid="true"] {
+    border-color: #ffb454;
+}
+.mx_ConstructThemes_field {
+    display: grid;
+    gap: 6px;
+}
+.mx_ConstructThemes input[type="range"] {
+    width: 100%;
+    accent-color: var(--strong);
+}
+.mx_ConstructThemes input[type="color"] {
+    flex-shrink: 0;
+    width: 36px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: none;
+    cursor: pointer;
+}
+.mx_ConstructThemes input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+.mx_ConstructThemes input[type="color"]::-webkit-color-swatch {
+    border: 0;
+    border-radius: 7px;
+}
+.mx_ConstructThemes_seed {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    cursor: pointer;
+}
+.mx_ConstructThemes .mx_ConstructSwitch input {
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--muted);
+}
+.mx_ConstructThemes .mx_ConstructSwitch input::before {
+    background: var(--text);
+}
+.mx_ConstructThemes .mx_ConstructSwitch input:checked {
+    background: var(--strong);
+    box-shadow: none;
+}
+.mx_ConstructThemes .mx_ConstructSwitch input:checked::before {
+    background: #161616;
+}
+
+/* --- Colours --- */
+
+.mx_ConstructThemes_colour {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+}
+.mx_ConstructThemes_colour label {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+}
+.mx_ConstructThemes_colour small {
+    display: block;
+}
+.mx_ConstructThemes .mx_ConstructThemes_colour input[type="text"] {
+    flex-shrink: 0;
+    width: 86px;
+    padding: 4px 8px;
+    font-family: monospace;
+    font-size: 12px;
+}
+.mx_ConstructThemes details {
+    border-top: 1px solid var(--line);
+}
+.mx_ConstructThemes details[open] {
+    padding-bottom: 12px;
+}
+.mx_ConstructThemes summary {
+    padding: 10px 0;
+    cursor: pointer;
+}
+.mx_ConstructThemes_pictures {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.mx_ConstructThemes .mx_ConstructThemes_pictures button {
+    aspect-ratio: 16 / 10;
+    padding: 0;
+    background-position: center;
+    background-size: cover;
+}
+.mx_ConstructThemes .mx_ConstructThemes_pictures [aria-checked="true"] {
+    outline: 2px solid var(--strong);
+    outline-offset: 2px;
+}
+
+/* --- Theme cards --- */
+
+.mx_ConstructThemes_grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.mx_ConstructThemes button.mx_ConstructThemes_card {
+    display: block;
+    width: 100%;
+    padding: 0 0 8px;
+    overflow: hidden;
+    text-align: start;
+}
+.mx_ConstructThemes button.mx_ConstructThemes_card_chosen {
+    border-color: var(--strong);
+    box-shadow: 0 0 0 1px var(--strong);
+}
+.mx_ConstructThemes_card :is(span, small) {
+    display: block;
+    padding: 0 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mx_ConstructThemes_card span {
+    padding-top: 8px;
+}
+.mx_ConstructThemes_preview {
+    display: block;
+    width: 100%;
+}
+
+/* --- Pointing --- */
+
+.mx_ConstructThemes_outline {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 5000;
+    display: none;
+    box-sizing: border-box;
+    border: 2px solid #fff;
+    border-radius: 4px;
+    box-shadow:
+        0 0 0 1px #000,
+        inset 0 0 0 1px #000;
+    pointer-events: none;
+}

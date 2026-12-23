@@ -26,6 +26,7 @@ import {
     type ITheme,
 } from "../../../theme";
 import { useSettingValue } from "../../../hooks/useSettings";
+import { ThemeEditorButton } from "../../../construct/features/theme-editor/ThemeEditorButton";
 
 /**
  * Panel to choose the theme
@@ -40,6 +41,7 @@ export function ThemeChoicePanel(): JSX.Element {
                 <SystemTheme systemThemeActivated={themeState.systemThemeActivated} />
             )}
             <ThemeSelectors theme={themeState.theme} disabled={themeState.systemThemeActivated} />
+            <ThemeEditorButton />
         </SettingsSubsection>
     );
 }

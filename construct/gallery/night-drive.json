@@ -1,0 +1,11 @@
+{
+    "name": "Night Drive",
+    "author": "Construct",
+    "dark": true,
+    "background": "#1a1030",
+    "sidebar": "#120a24",
+    "text": "#f3e9ff",
+    "accent": "#ff5fb0",
+    "link": "#5fe0ff",
+    "areas": { "header": { "background": "#24143f", "accent": "#5fe0ff" }, "composer": { "accent": "#5fe0ff" } }
+}
