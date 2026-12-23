@@ -108,7 +108,7 @@ export async function buildWeb(): Promise<string> {
                 "production",
             ],
             WEB,
-            // CI_PACKAGE turns off minification: pointless for files read from disk, and most of the build time.
+            // CI_PACKAGE turns off Element's slow minifiers. Construct's webpack config brings a fast one.
             { CONSTRUCT_BUILD_DIR: outputPath, CI_PACKAGE: "1" },
         );
         await writeConfig(outputPath);
