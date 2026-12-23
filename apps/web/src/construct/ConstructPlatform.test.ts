@@ -7,6 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { type Room } from "matrix-js-sdk/src/matrix";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ToastStore from "../stores/ToastStore";
@@ -40,6 +41,21 @@ describe("ConstructPlatform", () => {
         const metadata = await create().getOAuthClientMetadata();
         expect(metadata.application_type).toBe("native");
         expect(metadata.redirect_uris?.[0]).toMatch(/^http:\/\/localhost/);
+    });
+
+    it("opens the window when a notification is clicked", () => {
+        const notification = new EventTarget();
+        vi.stubGlobal(
+            "Notification",
+            vi.fn(function () {
+                return notification;
+            }),
+        );
+        const tellShell = vi.spyOn(host, "tellShell");
+        create().displayNotification("Neo", "Wake up", null, { roomId: "!room:example.org" } as Room);
+        expect(tellShell).not.toHaveBeenCalled();
+        notification.dispatchEvent(new Event("click"));
+        expect(tellShell).toHaveBeenCalledWith("reveal");
     });
 
     it("offers a downloaded update until it is put off", () => {

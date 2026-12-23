@@ -1,11 +1,15 @@
-# Builds the installer and publishes it. Everyone's Construct then offers it, showing the tag's message as what's new.
-# To release: git tag -a v1.0.0 -m "What's new" && git push origin v1.0.0
+# Builds the installers and publishes them. Everyone's Construct then offers the new version, showing the tag's message
+# as what's new. To release: git tag -a v1.0.0 -m "What's new" && git push origin v1.0.0
+# Started by hand, it does the same without publishing, to see whether a release would work.
 name: Release
 on:
     push:
         tags: ["v*.*.*"]
+    workflow_dispatch:
 permissions:
-    contents: write
+    contents: read
+env:
+    TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.1' }}
 jobs:
     windows:
         runs-on: windows-latest
@@ -22,9 +26,70 @@ jobs:
               with:
                   dotnet-version: 10.0.x
             - run: pnpm construct check
-            - run: pnpm construct installer $env:GITHUB_REF_NAME.TrimStart('v')
+            - run: pnpm construct installer $env:TAG.TrimStart('v')
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: windows
+                  path: .construct/installer/ConstructSetup.exe
+                  if-no-files-found: error
+                  include-hidden-files: true
+
+    linux:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+              with:
+                  cache: true
+                  install: true
+            - run: pnpm construct check
+            - run: pnpm construct installer "${TAG#v}"
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: linux
+                  path: .construct/installer/Construct.deb
+                  if-no-files-found: error
+                  include-hidden-files: true
+
+    # On a machine that has nothing of what it was built with, and that restricts sandboxes as people's Ubuntu does.
+    try-linux:
+        needs: linux
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: linux
+            - run: sudo apt-get update && sudo apt-get install --yes ./Construct.deb xvfb
+            - name: Open it and wait for the sign-in screen
+              run: |
+                  CONSTRUCT_DEBUG_PORT=9333 xvfb-run --auto-servernum dbus-run-session construct &
+                  for _ in $(seq 60); do
+                      sleep 1
+                      curl --silent http://localhost:9333/json/list | grep --quiet '#/\(welcome\|login\)' && exit 0
+                  done
+                  exit 1
+            - name: Set up the workshop as the app does
+              run: |
+                  release=0.0.0
+                  if [ "$GITHUB_REF_TYPE" = tag ]; then release=${TAG#v}; fi
+                  bash /opt/construct/resources/app/setup-workshop.sh "$HOME/profile" "$release"
+                  test -f "$HOME/profile/source/.construct/current.json"
+
+    publish:
+        if: github.ref_type == 'tag'
+        needs: [windows, linux, try-linux]
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  path: installers
+                  merge-multiple: true
             - name: Fetch the tag's message, which checkout leaves out
-              run: git fetch --force origin "refs/tags/${env:GITHUB_REF_NAME}:refs/tags/${env:GITHUB_REF_NAME}"
-            - run: gh release create $env:GITHUB_REF_NAME .construct/installer/ConstructSetup.exe --notes-from-tag
+              run: git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+            # Both at once: every Construct looks for the installer of its own system in the newest release.
+            - run: gh release create "$TAG" installers/ConstructSetup.exe installers/Construct.deb --notes-from-tag
               env:
                   GH_TOKEN: ${{ github.token }}

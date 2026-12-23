@@ -1,0 +1,10 @@
+{
+    "name": "construct",
+    "productName": "Construct",
+    "version": "0.0.0",
+    "description": "A Matrix chat client that you can change by asking it to",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "main": "main.ts",
+    "desktopName": "construct.desktop"
+}

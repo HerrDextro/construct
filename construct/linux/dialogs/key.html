@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:"
+/>
+<link rel="stylesheet" href="dialog.css" />
+<title>Add your key</title>
+<p id="about"></p>
+<p id="get"><a target="_blank">Get a key</a></p>
+<label id="address">Address, usually ending in /v1 <input name="url" /></label>
+<label><span id="label">Key</span> <input name="key" type="password" autocomplete="off" /></label>
+<footer>
+    <button id="cancel">Cancel</button>
+    <button id="save" class="main" disabled>Save</button>
+</footer>
+<script src="key.js"></script>

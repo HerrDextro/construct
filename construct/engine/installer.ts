@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { buildDeb } from "./deb.ts";
 import { ROOT, STATE_DIR } from "./git.ts";
 
 const SHELL_PROJECT = path.join(ROOT, "construct/shell");
@@ -46,9 +47,10 @@ async function innoSetup(): Promise<string> {
     return compiler;
 }
 
-/** Packs a web build and the Windows app into one installer, and returns where it is. */
+/** Packs a web build and this system's app into one installer, and returns where it is. */
 export async function buildInstaller(webBuild: string, version: string): Promise<string> {
     if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("The version must look like 1.2.3");
+    if (process.platform === "linux") return buildDeb(webBuild, version);
     const app = path.join(STATE_DIR, "installer/app");
     const output = path.join(STATE_DIR, "installer");
     await fs.rm(app, { recursive: true, force: true });

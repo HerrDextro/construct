@@ -74,6 +74,13 @@ export class ConstructPlatform extends WebPlatform {
         return updates.install();
     }
 
+    /** A page can't open its own window when that is hidden in the tray, so clicking a notification asks the app to. */
+    public displayNotification(...args: Parameters<WebPlatform["displayNotification"]>): Notification {
+        const notification = super.displayNotification(...args);
+        notification.addEventListener("click", () => host.tellShell("reveal"));
+        return notification;
+    }
+
     protected onAction(payload: ActionPayload): void {
         super.onAction(payload);
         // Logging in clears all toasts just before this.

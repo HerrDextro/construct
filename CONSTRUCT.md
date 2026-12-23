@@ -21,7 +21,9 @@ it says about `apps/desktop` no longer applies: that was Element's Electron app,
 | `construct/providers.json`          | Who runs the models that people can choose from                                 |
 | `construct/agents.json`, `prompts/` | Which model does what unless the user chose another, and what it is told        |
 | `construct/engine/`                 | Node process that runs agents, builds, and reads the change registry from git   |
+| `construct/manual.md`               | How to use Construct, for agents that are asked about it. **Keep it right**     |
 | `construct/shell/`                  | The Windows app: a WebView2 window, tray icon and notifications, in C#          |
+| `construct/linux/`                  | The Linux app: the same in Electron, in TypeScript that runs as it is           |
 | `.construct/`                       | Builds, caches and job history. Not in git, and not to be edited by hand        |
 
 ## Adding a feature
@@ -49,6 +51,11 @@ would surprise a stranger.
 
 `features/message-select` is a complete example.
 
+**The manual.** Put a `manual.md` next to `index.ts` that says how to use the feature: where it is, what to click or type,
+and what can be adjusted. A few lines are enough. Agents get it together with `construct/manual.md` when someone asks how
+Construct works. When you change how something is used, change what the manual says about it in the same commit. Without a
+page, agents only know the feature's name and description.
+
 **Hooking into Element.** Prefer what needs no change to Element's files: the dispatcher (`dispatcher/dispatcher`),
 stores and `MatrixClientPeg` events, `SettingsStore`, module API, DOM events and CSS. When you do have to edit an Element
 file, keep it to a line or two that calls into the feature's folder, and make it do nothing while the feature is off.
@@ -67,7 +74,7 @@ it fits every theme.
 ```sh
 pnpm construct check    # types and Construct's tests
 pnpm construct build    # build it and make it current; then Ctrl+R in the window
-pnpm construct installer 1.2.3    # make ConstructSetup.exe, as .github/workflows/release.yml does for every v* tag
+pnpm construct installer 1.2.3    # make ConstructSetup.exe, or Construct.deb on Linux, as release.yml does for every v* tag
 pnpm construct          # everything else
 ```
 
@@ -108,12 +115,17 @@ git tag -a v1.2.3 -m "What's new, one line per change"
 git push origin v1.2.3
 ```
 
-GitHub then builds the installer and publishes it. Every installed Construct looks for a newer release once an hour and
-shows the tag's message as what is new, so write it for the people who use it. `construct/shell/Updater.cs` downloads
-the installer and only runs it if its checksum is the one GitHub gives.
+GitHub then builds the installers for Windows and Linux, tries the Linux one, and publishes both. To see whether that would
+work without publishing anything, start the Release workflow by hand.
+
+Every installed Construct looks for a newer release once an hour and shows the tag's message as what is new, so write it
+for the people who use it. `construct/shell/Updater.cs` and `construct/linux/updater.ts` download the installer and only
+run it if its checksum is the one GitHub gives. When to install is up to the page (`apps/web/src/construct/updates.ts`).
 
 Someone who has built features of their own runs those instead of the build in the installer. Installing an update
-therefore first merges the release's tag into their copy, with an agent for any conflicts, and rebuilds it.
+therefore first merges the release's tag into their copy, with an agent for any conflicts, and rebuilds it. Every build says
+which release it contains in `release.txt`. If that is older than the app, because someone ran the installer by hand, the app
+shows the build it came with until their copy has caught up.
 
 A copy you built yourself with `pnpm construct install` has no version and never looks for updates.
 
@@ -129,8 +141,16 @@ choice is in `.construct/agents.json`, and `construct/agents.json` applies until
   tools in `engine/tools.ts`. When you change what an agent may do, change it in both.
 - A new provider that speaks OpenAI's format only needs an entry in `construct/providers.json`. OpenAI itself uses its
   `responses` format, because its newest models can't use tools in the older one.
-- Keys are kept by the shell (`shell/Keys.cs`), encrypted. The page never gets them. The engine takes them out of its
+- Keys are kept by the app (`shell/Keys.cs`, `linux/keys.ts`), encrypted where the system can. The page never gets them. The engine takes them out of its
   environment at once, so that builds and tests don't inherit them. Keep it that way.
+
+## The two apps
+
+`construct/shell` and `construct/linux` do the same things, and the page talks to both in the same way (`host.ts`). When you
+add something to one, add it to the other. The Linux app is written against Electron's types only. Electron itself is
+downloaded, with a fixed checksum, when the package is made (`engine/deb.ts`). To take a newer Electron, change its version
+and checksums there, and the version in `construct/linux/tsconfig.json`. Do that often, as it brings Chromium's security
+fixes: on Windows Microsoft keeps the browser engine up to date, but on Linux only a new release of Construct does.
 
 ## How /summon keeps other people from giving it orders
 

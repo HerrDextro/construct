@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:"
+/>
+<link rel="stylesheet" href="dialog.css" />
+<title>Setting up agents</title>
+<p id="about">
+    This downloads about 4 GB and takes a while. You can cancel it: starting again later goes on where it was.
+</p>
+<progress></progress>
+<pre id="log" role="log"></pre>
+<footer><button id="close">Cancel</button></footer>
+<script src="setup.js"></script>

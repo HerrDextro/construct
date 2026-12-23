@@ -7,8 +7,8 @@ Please see LICENSE in the repository root for full details.
 
 import { type AppUpdate, type Job, type Methods } from "./protocol";
 
-/** The message channel WebView2 gives a page when it runs inside the Construct app. Absent in a normal browser. */
-interface WebViewChannel {
+/** The message channel a page has inside the Construct app. Absent in a normal browser. */
+interface AppChannel {
     postMessage(message: unknown): void;
     addEventListener(type: "message", listener: (event: MessageEvent) => void): void;
 }
@@ -24,9 +24,15 @@ interface HostEvents {
     "update": AppUpdate;
 }
 
-type ShellAction = "ready" | "reload" | "setup" | "startUpdater" | "checkForUpdate" | "installUpdate";
+type ShellAction = "ready" | "reload" | "setup" | "startUpdater" | "checkForUpdate" | "installUpdate" | "reveal";
 
 type Pending = { resolve: (value: any) => void; reject: (error: Error) => void };
+
+/** WebView2 provides the channel on Windows, and construct/linux/preload.cjs on Linux. */
+const findChannel = (): AppChannel | undefined => {
+    const { chrome, constructShell } = window as { chrome?: { webview?: AppChannel }; constructShell?: AppChannel };
+    return chrome?.webview ?? constructShell;
+};
 
 /** Thrown when there is no workshop on this PC yet. */
 export class WorkshopMissingError extends Error {
@@ -37,7 +43,7 @@ export class WorkshopMissingError extends Error {
 
 /** Talks to the app this page runs in: its window, and through it the engine that runs agents and builds. */
 class Host {
-    private readonly channel?: WebViewChannel = (window as { chrome?: { webview?: WebViewChannel } }).chrome?.webview;
+    private readonly channel?: AppChannel = findChannel();
     private readonly pending = new Map<number, Pending>();
     private readonly listeners = new Map<string, Set<(data: any) => void>>();
     private nextId = 1;

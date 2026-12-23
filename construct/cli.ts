@@ -15,13 +15,14 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { activate, buildPackages, buildWeb, StepError, test, typecheck } from "./engine/build.ts";
+import { typecheckLinuxApp } from "./engine/deb.ts";
 import { ROOT, STATE_DIR } from "./engine/git.ts";
 import { Jobs } from "./engine/jobs.ts";
 import { buildInstaller, publishShell } from "./engine/installer.ts";
 import { readRegistry } from "./engine/registry.ts";
 import { checkForUpdate } from "./engine/update.ts";
 
-const EXE = path.join(STATE_DIR, "shell", "Construct.exe");
+const EXE = process.platform === "linux" ? "construct" : path.join(STATE_DIR, "shell", "Construct.exe");
 
 async function build(): Promise<void> {
     await buildPackages();
@@ -66,13 +67,19 @@ const commands: Record<string, { help: string; run: (args: string[]) => Promise<
         help: "Build everything and add Construct to the Start menu and desktop",
         run: async () => {
             await build();
+            if (process.platform === "linux") {
+                const { build } = JSON.parse(fs.readFileSync(path.join(STATE_DIR, "current.json"), "utf8"));
+                const file = await buildInstaller(build, "0.0.0");
+                console.log(`Now run: sudo apt install ${file}\nThen open it with: pnpm construct start`);
+                return;
+            }
             publishShell(path.dirname(EXE));
             createShortcuts();
             console.log("Construct is installed. Open it from the Start menu.");
         },
     },
     installer: {
-        help: "Make ConstructSetup.exe to share: installer <version>",
+        help: "Make ConstructSetup.exe, or Construct.deb on Linux, to share: installer <version>",
         run: async ([version = "0.0.0"]) => {
             await buildPackages();
             console.log(`Made ${await buildInstaller(await buildWeb(), version)}`);
@@ -87,7 +94,7 @@ const commands: Record<string, { help: string; run: (args: string[]) => Promise<
         help: "Typecheck and run Construct's tests",
         run: async () => {
             await buildPackages(); // both need these, and a fresh clone does not have them
-            await Promise.all([typecheck(), test()]);
+            await Promise.all([typecheck(), typecheckLinuxApp(), test()]);
             console.log("All good.");
         },
     },
