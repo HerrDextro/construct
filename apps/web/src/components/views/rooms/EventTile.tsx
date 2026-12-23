@@ -65,7 +65,6 @@ import { isMessageEvent, renderTile, type EventTileTypeProps } from "../../../ev
 import { type ShowThreadPayload } from "../../../dispatcher/payloads/ShowThreadPayload";
 import { getLateEventInfo } from "../../structures/grouper/LateEventGrouper";
 import PinningUtils from "../../../utils/PinningUtils";
-import { selection } from "../../../construct/features/message-select/selection";
 import { ActionBarAdapter } from "./EventTile/ActionBarAdapter";
 import { E2eStandardPadlockIcon } from "./EventTile/E2eStandardPadlockIcon";
 import { E2eMessageSharedIconAdapter } from "./EventTile/E2eMessageSharedIconAdapter";
@@ -286,9 +285,6 @@ interface IState {
     isQuoteExpanded?: boolean;
 
     thread: Thread | null;
-
-    /** Whether this is the message the user selected by clicking it. */
-    isPicked: boolean;
 }
 
 interface EventTileRenderInputs {
@@ -322,7 +318,6 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
 
     private readonly id = uniqueId();
     private staleHoverCheckActive = false;
-    private unsubscribeSelection?: () => void;
 
     public constructor(props: EventTileProps, context: React.ContextType<typeof RoomContext>) {
         super(props, context);
@@ -339,8 +334,6 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
             reactions: this.getReactions(),
 
             thread,
-
-            isPicked: selection.isSelected(this.props.mxEvent.getId()),
         };
 
         this.viewModel = new EventTileViewModel(this.createViewModelDependencies(), this.createViewModelProps());
@@ -412,19 +405,12 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
         }
 
         this.props.mxEvent.on(ThreadEvent.Update, this.updateThread);
-        this.unsubscribeSelection = selection.subscribe(this.onSelectionChange);
 
         void client.decryptEventIfNeeded(this.props.mxEvent);
 
         const room = client.getRoom(this.props.mxEvent.getRoomId());
         room?.on(ThreadEvent.New, this.onNewThread);
     }
-
-    // Construct: redraw when this message becomes, or stops being, the selected one
-    private readonly onSelectionChange = (): void => {
-        const isPicked = selection.isSelected(this.props.mxEvent.getId());
-        if (isPicked !== this.state.isPicked) this.setState({ isPicked });
-    };
 
     private readonly updateThread = (thread: Thread): void => {
         this.setState({ thread });
@@ -440,7 +426,6 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
 
     public componentWillUnmount(): void {
         this.stopStaleHoverCheck();
-        this.unsubscribeSelection?.();
         const client = MatrixClientPeg.get();
         if (client) {
             client.removeListener(RoomEvent.Receipt, this.onRoomReceipt);
@@ -917,13 +902,13 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
                     forExport: this.props.forExport,
                     isRedacted: this.props.isRedacted,
                 }),
-                isSelected: this.props.isSelectedEvent || this.state.isPicked || !!this.state.interaction.contextMenu,
+                isSelected: this.props.isSelectedEvent || !!this.state.interaction.contextMenu,
                 isLast: this.props.last,
                 isLastInSection: this.props.lastInSection,
                 isContextual: this.props.contextual,
             },
             interaction: {
-                hover: this.state.interaction.hover || this.state.isPicked,
+                hover: this.state.interaction.hover,
                 showActionBarFromFocus: this.state.interaction.showActionBarFromFocus,
                 focusWithin: this.state.interaction.focusWithin,
                 isActionBarFocused: this.state.interaction.actionBarFocused,
