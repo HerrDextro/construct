@@ -28,7 +28,6 @@ export const STORAGE_KEY = "construct_delayed_notifications";
 
 /** How long to hold back the next notification, from MIN_DELAY_MS to MAX_DELAY_MS. */
 function pickDelay(): number {
-    // TODO(human): every delay is equally likely now, which works but is not how people check their phone. Reshape it.
     return MIN_DELAY_MS + Math.random() * (MAX_DELAY_MS - MIN_DELAY_MS);
 }
 
