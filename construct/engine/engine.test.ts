@@ -9,7 +9,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { groupCommits, readTrailers } from "./registry.ts";
-import { expandTheme, mix } from "./themes.ts";
 
 type Commit = Parameters<typeof groupCommits>[0][number];
 
@@ -50,23 +49,5 @@ void describe("readTrailers", () => {
     void it("finds them even when a tool signed the commit below them", () => {
         const body = "Does x.\n\nConstruct-Feature: x\nConstruct-Name: X\n\nCo-Authored-By: Someone <a@b.c>\n";
         assert.deepEqual(readTrailers(body), { Feature: "x", Name: "X" });
-    });
-});
-
-void describe("themes", () => {
-    void it("mixes colours", () => {
-        assert.equal(mix("#000000", "#ffffff", 0.5), "#808080");
-    });
-
-    void it("rejects a colour it cannot read, naming the theme", () => {
-        const theme = {
-            name: "Bad",
-            dark: true,
-            background: "red",
-            sidebar: "#000000",
-            text: "#ffffff",
-            accent: "#ff0000",
-        };
-        assert.throws(() => expandTheme(theme), /Theme "Bad": background/);
     });
 });

@@ -15,6 +15,7 @@ import { agents } from "./agents";
 import { features } from "./features";
 import { allFeatures } from "./features/index";
 import { host } from "./host";
+import { themes } from "./themes/store";
 import { AgentDock } from "./ui/AgentDock";
 import "./ui/construct.css";
 
@@ -22,12 +23,9 @@ import "./ui/construct.css";
 export function startConstruct(): void {
     features.start(allFeatures);
     dis.register(({ action }) => {
-        if (action === Action.OnLoggedIn) features.save();
+        if (action === Action.OnLoggedIn) saveChoices();
         // This is sent just before the cleanup starts, so look for it a moment later.
-        if (action === Action.OnLoggedOut)
-            void Promise.resolve()
-                .then(waitForLogoutCleanup)
-                .then(() => features.save());
+        if (action === Action.OnLoggedOut) void Promise.resolve().then(waitForLogoutCleanup).then(saveChoices);
     });
     if (!host.available) return;
 
@@ -40,6 +38,12 @@ export function startConstruct(): void {
     document.body.appendChild(container);
     createRoot(container).render(React.createElement(AgentDock));
     reportWhenUp();
+}
+
+/** Puts back what Element clears from storage whenever someone signs in or out. */
+function saveChoices(): void {
+    features.save();
+    themes.save();
 }
 
 /** Tells the shell this build works, once the app has visibly rendered. Without it, the shell restores the last one. */

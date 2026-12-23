@@ -27,6 +27,7 @@ import PWAPlatform from "./platform/PWAPlatform";
 import WebPlatform from "./platform/WebPlatform";
 import { ConstructPlatform } from "../construct/ConstructPlatform";
 import { host } from "../construct/host";
+import { themes } from "../construct/themes/store";
 import { initRageshake, initRageshakeStore } from "./rageshakesetup";
 import { ModuleApi } from "../modules/Api.ts";
 import { type URLParams } from "./url_utils.ts";
@@ -124,6 +125,7 @@ export async function loadLanguage(): Promise<void> {
 }
 
 export async function loadTheme(): Promise<void> {
+    await themes.register();
     return setTheme();
 }
 
