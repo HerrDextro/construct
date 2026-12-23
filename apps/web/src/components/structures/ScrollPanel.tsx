@@ -15,6 +15,7 @@ import Timer from "../../utils/Timer";
 import { getKeyBindingsManager } from "../../KeyBindingsManager";
 import { KeyBindingAction } from "../../accessibility/KeyboardShortcuts";
 import { SDKContext } from "../../contexts/SDKContext";
+import { ScrollHold } from "../../construct/features/message-select/ScrollHold";
 
 // The amount of extra scroll distance to allow prior to unfilling.
 // See getExcessHeight.
@@ -182,6 +183,15 @@ export default class ScrollPanel extends React.Component<IProps> {
     private bottomGrowth!: number;
     private minListHeight!: number;
     private heightUpdateInProgress = false;
+    // Construct: keeps the selected message on screen while following new ones
+    private readonly scrollHold = new ScrollHold(
+        () => this.divScroll,
+        () => {
+            this.followBottom();
+            this.saveScrollState();
+            void this.checkFillState();
+        },
+    );
     public divScroll: HTMLDivElement | null = null;
 
     public static contextType = SDKContext;
@@ -195,6 +205,7 @@ export default class ScrollPanel extends React.Component<IProps> {
 
     public componentDidMount(): void {
         this.unmounted = false;
+        this.scrollHold.start();
         this.context?.resizeNotifier?.on("middlePanelResizedNoisy", this.onResize);
         this.checkScroll();
     }
@@ -215,6 +226,7 @@ export default class ScrollPanel extends React.Component<IProps> {
         //
         // (We could use isMounted(), but facebook have deprecated that.)
         this.unmounted = true;
+        this.scrollHold.stop();
 
         this.context?.resizeNotifier?.removeListener("middlePanelResizedNoisy", this.onResize);
 
@@ -683,10 +695,7 @@ export default class ScrollPanel extends React.Component<IProps> {
         const scrollState = this.scrollState;
 
         if (scrollState.stuckAtBottom) {
-            const sn = this.getScrollNode();
-            if (sn.scrollTop !== sn.scrollHeight) {
-                sn.scrollTop = sn.scrollHeight;
-            }
+            this.followBottom();
         } else if (scrollState.trackedScrollToken) {
             const itemlist = this.itemlist.current;
             const trackedNode = this.getTrackedNode();
@@ -749,9 +758,7 @@ export default class ScrollPanel extends React.Component<IProps> {
             if (itemlist && itemlist.style.height !== newHeight) {
                 itemlist.style.height = newHeight;
             }
-            if (sn.scrollTop !== sn.scrollHeight) {
-                sn.scrollTop = sn.scrollHeight;
-            }
+            this.followBottom();
             debuglog("updateHeight to", newHeight);
         } else if (scrollState.trackedScrollToken) {
             const trackedNode = this.getTrackedNode();
@@ -774,6 +781,16 @@ export default class ScrollPanel extends React.Component<IProps> {
                 debuglog("updateHeight to", { newHeight, topDiff });
             }
         }
+    }
+
+    /** Scrolls to the newest message, or as far as possible without losing the selected one. */
+    private followBottom(): void {
+        const sn = this.getScrollNode();
+        const held = this.scrollHold.position();
+        const target = held ?? sn.scrollHeight;
+        if (sn.scrollTop !== target) sn.scrollTop = target;
+        // From here on the timeline is somewhere in the middle, as if the user had scrolled up.
+        if (held !== null) this.saveScrollState();
     }
 
     private getTrackedNode(): HTMLElement | undefined {
