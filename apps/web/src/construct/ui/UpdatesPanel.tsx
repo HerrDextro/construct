@@ -35,6 +35,7 @@ export function UpdatesPanel(): JSX.Element {
     const { update, automatic, installing } = useSyncExternalStore(updates.subscribe, updates.getSnapshot);
     if (!update) return <p role="status">Asking the app for its version…</p>;
     const { status, current, version, notes, needsPassword } = update;
+    const toggle = (): void => updates.setAutomatic(!automatic);
     const busy = status === "checking" || status === "downloading";
     return (
         <div className="mx_ConstructRegistry_details">
@@ -61,12 +62,7 @@ export function UpdatesPanel(): JSX.Element {
             {status !== "unsupported" && !needsPassword && (
                 <label className="mx_ConstructSwitch">
                     {/* oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- a checkbox reports `checked` itself */}
-                    <input
-                        type="checkbox"
-                        role="switch"
-                        checked={automatic}
-                        onChange={() => updates.setAutomatic(!automatic)}
-                    />
+                    <input type="checkbox" role="switch" checked={automatic} onChange={toggle} />
                     <span>
                         Install updates by themselves
                         <small>
