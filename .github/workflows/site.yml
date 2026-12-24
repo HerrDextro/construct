@@ -1,0 +1,36 @@
+# Publishes construct/site at https://herrdextro.github.io/construct whenever it changes on main.
+# This needs Settings -> Pages -> Source to be "GitHub Actions" once.
+name: Site
+on:
+    push:
+        branches: [main]
+        paths:
+            - construct/site/**
+            - construct/assets/logo.svg
+            - construct/assets/icon.png
+            - .github/workflows/site.yml
+    workflow_dispatch:
+permissions:
+    contents: read
+concurrency: site
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deploy.outputs.page_url }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  persist-credentials: false
+            # Homeservers show icon.png when someone signs in, see oidc_metadata in construct/config.json.
+            - run: cp construct/assets/logo.svg construct/assets/icon.png construct/site/
+            - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+              with:
+                  path: construct/site
+            - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+              id: deploy

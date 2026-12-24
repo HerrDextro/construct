@@ -1,0 +1,597 @@
+/*
+Copyright 2026 HerrDextro
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+/*
+ * The site is the white loading room that Construct is named after: the page itself has no colour, and whatever has
+ * some is something you can ask for. Keep it that way when adding to it.
+ */
+
+@font-face {
+    font-family: "Familjen Grotesk";
+    src: url("fonts/familjen-grotesk-latin-wght-normal.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+    font-family: "Familjen Grotesk";
+    src: url("fonts/familjen-grotesk-latin-ext-wght-normal.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+2C60-2C7F;
+}
+
+:root {
+    --room: #ffffff;
+    --shade: #f2f3f4;
+    --edge: #d5d8da;
+    --quiet: #5a5d5e;
+    --ink: #262624;
+    --windows: #0b63b0;
+    --code: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+    --page: min(72rem, 100vw - 2.5rem);
+    color-scheme: light;
+}
+
+* {
+    box-sizing: border-box;
+}
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+}
+body {
+    margin: 0;
+    background: var(--room);
+    color: var(--ink);
+    font:
+        400 1.125rem/1.55 "Familjen Grotesk",
+        system-ui,
+        sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+    margin: 0;
+}
+h1,
+h2 {
+    font-weight: 600;
+    text-wrap: balance;
+}
+h1 {
+    font-size: clamp(2.9rem, 8.2vw, 6.25rem);
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+}
+h2 {
+    font-size: clamp(2.1rem, 4.6vw, 3.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+}
+h3 {
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+}
+p {
+    max-width: 62ch;
+    text-wrap: pretty;
+}
+a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+}
+a:hover {
+    text-decoration-thickness: 2px;
+}
+:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+code,
+kbd {
+    font-family: var(--code);
+    font-size: 0.9em;
+}
+
+.quiet {
+    color: var(--quiet);
+}
+.small {
+    font-size: 1rem;
+}
+.skip {
+    position: absolute;
+    left: -999rem;
+}
+.skip:focus {
+    left: 1rem;
+    top: 1rem;
+    z-index: 5;
+    padding: 0.5rem 1rem;
+    background: var(--room);
+}
+
+.button {
+    display: inline-block;
+    padding: 0.85rem 1.5rem;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: var(--room);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+}
+.button:hover {
+    background: var(--shade);
+}
+.button-main {
+    background: var(--ink);
+    color: var(--room);
+}
+.button-main:hover {
+    background: #000000;
+}
+
+/* Top of the page */
+.top {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--room);
+}
+.top nav {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    width: var(--page);
+    margin-inline: auto;
+    padding-block: 0.9rem;
+}
+.top a {
+    text-decoration: none;
+}
+.top a:not(.button, .home):hover {
+    text-decoration: underline;
+}
+.home {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-inline-end: auto;
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+.home img {
+    width: 2.25rem;
+}
+.top .button {
+    padding: 0.55rem 1.1rem;
+}
+
+.hero {
+    padding-top: clamp(2.5rem, 7vh, 5rem);
+    overflow: clip;
+    text-align: center;
+}
+.hero-text {
+    display: grid;
+    justify-items: center;
+    gap: 1.5rem;
+    width: var(--page);
+    margin-inline: auto;
+}
+.hero-text > p:first-of-type {
+    max-width: 38rem;
+    font-size: clamp(1.15rem, 2vw, 1.375rem);
+    line-height: 1.45;
+}
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+/* The racks: Construct in every theme, coming in from the distance */
+.stage {
+    --w: min(54rem, 82vw);
+    position: relative;
+    height: calc(var(--w) * 0.7);
+    margin-top: clamp(2rem, 5vh, 3.5rem);
+    perspective: calc(var(--w) * 1.5);
+    perspective-origin: 50% 12%;
+}
+.rack {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    animation: arrive 1.7s cubic-bezier(0.1, 0.75, 0.15, 1) backwards;
+}
+.rack-right {
+    animation-delay: 0.12s;
+}
+.rack span {
+    position: absolute;
+    top: 0;
+    left: calc(50% - var(--w) * 0.4);
+    width: calc(var(--w) * 0.8);
+    aspect-ratio: 8 / 5;
+    border-radius: 0.6rem;
+    background: var(--room) var(--shot) center / cover;
+    box-shadow: 0 0 0 1px rgb(38 38 36 / 0.12);
+    transform: translate3d(calc(var(--side) * var(--w) * 0.98), 0, calc(var(--w) * (0.3 - var(--i) * 0.42)))
+        rotateY(calc(var(--side) * -56deg));
+}
+/* Further away it is lost in the white. */
+.rack span::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: var(--room);
+    opacity: calc(var(--i) * 0.11);
+}
+.rack-left {
+    --side: -1;
+}
+.rack-right {
+    --side: 1;
+}
+.stage > img {
+    position: absolute;
+    top: 14%;
+    left: 50%;
+    width: calc(var(--w) * 0.84);
+    border-radius: 0.75rem;
+    box-shadow:
+        0 0 0 1px rgb(38 38 36 / 0.12),
+        0 2.5rem 3.5rem -2rem rgb(38 38 36 / 0.45);
+    transform: translateX(-50%);
+}
+@keyframes arrive {
+    from {
+        transform: translateZ(calc(var(--w) * -14));
+    }
+}
+
+/* What follows */
+.part {
+    width: var(--page);
+    margin-inline: auto;
+    padding-block: clamp(4.5rem, 11vw, 8.5rem) 0;
+}
+.part > header {
+    display: grid;
+    gap: 1.25rem;
+    margin-bottom: clamp(2rem, 4vw, 3.25rem);
+}
+.pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: clamp(2.5rem, 5vw, 4.5rem);
+}
+.ask {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+}
+.ask > img {
+    border: 1px solid var(--edge);
+    border-radius: 0.75rem;
+}
+.said {
+    padding: 0.8rem 1.1rem;
+    border-radius: 0.6rem;
+    background: var(--shade);
+    font-family: var(--code);
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+.note {
+    margin-top: 2.5rem;
+}
+.changes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 4rem);
+}
+.changes > img {
+    border: 1px solid var(--edge);
+    border-radius: 1.4rem;
+}
+.changes > div {
+    display: grid;
+    gap: 1.25rem;
+}
+
+/* Themes */
+.themes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    align-items: start;
+    gap: 2.5rem;
+}
+.themes > img {
+    width: 100%;
+    border-radius: 0.75rem;
+    box-shadow: 0 0 0 1px rgb(38 38 36 / 0.14);
+}
+.themes ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.themes button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.36rem 0.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: 1.4;
+    text-align: start;
+    cursor: pointer;
+}
+.themes button:hover {
+    background: var(--shade);
+}
+.themes button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--room);
+}
+.themes i {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+    border-radius: 50%;
+    background: linear-gradient(120deg, var(--a) 50%, var(--b) 50%);
+    box-shadow: 0 0 0 1px rgb(128 128 128 / 0.55);
+}
+
+/* About the warning */
+.warning {
+    margin-top: clamp(4.5rem, 11vw, 8.5rem);
+    padding-block: clamp(4rem, 9vw, 7rem);
+    background: var(--shade);
+}
+.warning .part {
+    padding: 0;
+}
+.lead {
+    font-size: clamp(1.15rem, 2vw, 1.375rem);
+    line-height: 1.45;
+}
+.steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+.steps > li {
+    display: grid;
+    align-content: start;
+    gap: 1.1rem;
+    counter-increment: step;
+}
+.steps > li > p::before {
+    content: counter(step) ". ";
+    font-weight: 600;
+}
+.smartscreen {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-height: 21rem;
+    padding: 1.75rem;
+    background: var(--windows);
+    color: #ffffff;
+    font:
+        400 0.95rem/1.45 "Segoe UI",
+        system-ui,
+        sans-serif;
+}
+.smartscreen strong {
+    font-size: 1.6rem;
+    font-weight: 300;
+    line-height: 1.2;
+}
+.smartscreen u {
+    text-underline-offset: 0.2em;
+}
+.smartscreen div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: auto;
+}
+.smartscreen span {
+    padding: 0.4rem 1.4rem;
+    border: 2px solid rgb(255 255 255 / 0.55);
+}
+/* The one to click. */
+.smartscreen .here {
+    align-self: flex-start;
+    outline: 3px solid #ffffff;
+    outline-offset: 5px;
+}
+.why {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem clamp(2.5rem, 6vw, 5rem);
+    margin-top: clamp(3rem, 6vw, 4.5rem);
+}
+.why > div {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+}
+.check {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: clamp(3rem, 6vw, 4.5rem);
+    padding: clamp(1.5rem, 4vw, 2.75rem);
+    background: var(--room);
+}
+.check ul {
+    display: grid;
+    gap: 0.6rem;
+    padding-inline-start: 1.25rem;
+}
+.fingerprint {
+    font-family: var(--code);
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+}
+#published {
+    max-width: none;
+}
+.check label {
+    justify-self: start;
+}
+.check input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+.check input:focus-visible + label {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+}
+.check output {
+    min-height: 1.6em;
+    font-weight: 600;
+}
+
+/* Getting it */
+.get {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(2rem, 5vw, 4rem);
+}
+.get > div {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 1rem;
+}
+.get code {
+    display: block;
+    padding: 0.7rem 0.9rem;
+    border-radius: 0.5rem;
+    background: var(--shade);
+    overflow-wrap: anywhere;
+}
+
+footer {
+    width: var(--page);
+    margin: clamp(4.5rem, 11vw, 8.5rem) auto 0;
+    padding-block: 2.25rem 3.5rem;
+    border-top: 1px solid var(--edge);
+    display: grid;
+    gap: 1.25rem;
+}
+footer ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+/* Opens when the Windows download starts */
+dialog {
+    width: min(38rem, 100vw - 2rem);
+    padding: clamp(1.5rem, 5vw, 2.5rem);
+    border: 0;
+    border-radius: 1rem;
+    color: inherit;
+}
+dialog::backdrop {
+    background: rgb(38 38 36 / 0.55);
+}
+dialog h2 {
+    font-size: 2rem;
+}
+dialog > form,
+dialog > div {
+    display: grid;
+    gap: 1.1rem;
+}
+dialog ol {
+    display: grid;
+    gap: 0.6rem;
+    padding-inline-start: 1.4rem;
+}
+dialog .choices {
+    justify-content: flex-start;
+}
+
+@media (max-width: 52rem) {
+    .top a:not(.home, .button) {
+        display: none;
+    }
+    .changes,
+    .themes,
+    .steps,
+    .why,
+    .get {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .themes ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.25rem;
+        font-size: 1rem;
+    }
+    .themes button {
+        gap: 0.5rem;
+    }
+    .smartscreen {
+        min-height: 18rem;
+    }
+    .stage {
+        --w: 92vw;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    .rack {
+        animation: none;
+    }
+}

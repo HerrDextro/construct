@@ -24,6 +24,7 @@ it says about `apps/desktop` no longer applies: that was Element's Electron app,
 | `construct/manual.md`               | How to use Construct, for agents that are asked about it. **Keep it right**     |
 | `construct/shell/`                  | The Windows app: a WebView2 window, tray icon and notifications, in C#          |
 | `construct/linux/`                  | The Linux app: the same in Electron, in TypeScript                              |
+| `construct/site/`                   | The website, herrdextro.github.io/construct. Plain HTML, nothing to build       |
 | `.construct/`                       | Builds, caches and job history. Not in git, and not to be edited by hand        |
 
 ## Adding a feature
@@ -140,6 +141,15 @@ A copy you built yourself with `pnpm construct install` has no version and never
 
 Pictures in `construct/assets/backgrounds/` are found by themselves: drop in a `.jpg`, and it joins the others. Use
 2560×1440, with what matters away from the middle, where the sign-in form is.
+
+## The website
+
+`construct/site` is published by `site.yml` whenever it changes on `main`. It is white on purpose, like the room in the
+film: colour comes from pictures of Construct. To see it, serve the folder with any web server. The logo is only added when
+publishing.
+
+The version, and the fingerprint that people compare their download with, are asked from GitHub, so a release needs no
+change there. If the installer ever gets signed, the part about the Windows warning has to change, there and in the README.
 
 ## Models and providers
 

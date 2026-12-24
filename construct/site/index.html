@@ -1,0 +1,512 @@
+<!doctype html>
+<!--
+Copyright 2026 HerrDextro
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+-->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Construct, the chat app you change by asking</title>
+        <meta
+            name="description"
+            content="A Matrix chat app for Windows and Linux, built on Element. Ask it for a feature, and it builds that into itself."
+        />
+        <link rel="canonical" href="https://herrdextro.github.io/construct/" />
+        <meta property="og:title" content="Construct" />
+        <meta
+            property="og:description"
+            content="Say what you need, and it appears. A Matrix chat app you change by asking."
+        />
+        <meta property="og:image" content="https://herrdextro.github.io/construct/preview.png" />
+        <meta property="og:url" content="https://herrdextro.github.io/construct/" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="icon" href="logo.svg" type="image/svg+xml" />
+        <link
+            rel="preload"
+            href="fonts/familjen-grotesk-latin-wght-normal.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin
+        />
+        <link rel="stylesheet" href="site.css" />
+        <script src="site.js" type="module"></script>
+    </head>
+    <body>
+        <a class="skip" href="#main">Skip to the content</a>
+        <header class="top">
+            <nav aria-label="Main">
+                <a class="home" href="#main"><img src="logo.svg" alt="" width="36" height="36" />Construct</a>
+                <a href="#asking">How it works</a>
+                <a href="#themes">Themes</a>
+                <a href="#windows-warning">Windows warning</a>
+                <a href="https://github.com/HerrDextro/construct">GitHub</a>
+                <a class="button button-main" href="#download">Download</a>
+            </nav>
+        </header>
+
+        <main id="main">
+            <section class="hero">
+                <div class="hero-text">
+                    <h1>Say what you need, and it appears</h1>
+                    <p>
+                        Construct is a chat app for Matrix that you can change by asking it to. Underneath it is
+                        Element, so your account, your rooms and encryption all come along.
+                    </p>
+                    <div class="choices" id="choices">
+                        <a
+                            class="button button-main"
+                            data-for="windows"
+                            href="https://github.com/HerrDextro/construct/releases/latest/download/ConstructSetup.exe"
+                            >Download for Windows</a
+                        >
+                        <a
+                            class="button"
+                            data-for="linux"
+                            href="https://github.com/HerrDextro/construct/releases/latest/download/Construct.deb"
+                            >Download for Linux</a
+                        >
+                    </div>
+                    <p class="quiet small">
+                        Free and open source. Windows will warn you when you open it:
+                        <a href="#windows-warning">here is why</a>.
+                    </p>
+                </div>
+                <div class="stage">
+                    <div class="rack rack-left" aria-hidden="true">
+                        <span style="--i: 0; --shot: url(shots/amber-terminal-small.webp)"></span>
+                        <span style="--i: 1; --shot: url(shots/lavender-morning-small.webp)"></span>
+                        <span style="--i: 2; --shot: url(shots/evergreen-small.webp)"></span>
+                        <span style="--i: 3; --shot: url(shots/night-drive-small.webp)"></span>
+                        <span style="--i: 4; --shot: url(shots/cookie-jar-small.webp)"></span>
+                        <span style="--i: 5; --shot: url(shots/red-pill-small.webp)"></span>
+                        <span style="--i: 6; --shot: url(shots/deep-sea-small.webp)"></span>
+                    </div>
+                    <div class="rack rack-right" aria-hidden="true">
+                        <span style="--i: 0; --shot: url(shots/orchard-small.webp)"></span>
+                        <span style="--i: 1; --shot: url(shots/neo-small.webp)"></span>
+                        <span style="--i: 2; --shot: url(shots/blue-pill-small.webp)"></span>
+                        <span style="--i: 3; --shot: url(shots/claude-light-small.webp)"></span>
+                        <span style="--i: 4; --shot: url(shots/operator-small.webp)"></span>
+                        <span style="--i: 5; --shot: url(shots/zion-small.webp)"></span>
+                        <span style="--i: 6; --shot: url(shots/nebuchadnezzar-small.webp)"></span>
+                    </div>
+                    <img
+                        src="shots/claude-dark.webp"
+                        width="1280"
+                        height="800"
+                        alt="Construct with a group chat open about a weekend away. The message box says: /summon catch me up on this weekend."
+                    />
+                </div>
+            </section>
+
+            <section class="part" id="asking">
+                <header>
+                    <h2>Ask for an answer, or for a feature</h2>
+                    <p class="lead">Type <code>/summon</code> in any room and say what you want. Only you see it.</p>
+                </header>
+                <div class="pair">
+                    <div class="ask">
+                        <p class="said">/summon catch me up on this weekend</p>
+                        <img
+                            src="shots/answer.webp"
+                            width="1200"
+                            height="1270"
+                            loading="lazy"
+                            alt="A panel over the chat answers: you leave Friday at four from Mira's place, you bring torches and the map, and it rains from Sunday noon."
+                        />
+                        <p>
+                            An agent reads the last messages in the room and tells you what matters. Nothing is posted
+                            by itself.
+                        </p>
+                    </div>
+                    <div class="ask">
+                        <p class="said">/summon I want notifications to arrive 15 to 75 minutes late</p>
+                        <img
+                            src="shots/build.webp"
+                            width="1200"
+                            height="1270"
+                            loading="lazy"
+                            alt="The panel says that the feature is done, with a button: Reload to use it."
+                        />
+                        <p>
+                            An agent writes the feature and builds it into your copy. That takes some minutes, and then
+                            you reload.
+                        </p>
+                    </div>
+                </div>
+                <p class="note quiet">
+                    Agents need a model: Claude, GPT, Gemini, one from OpenRouter, or one on your own PC with Ollama.
+                    You pay the provider for what you use. Without a model, Construct is a complete chat app all the
+                    same.
+                </p>
+            </section>
+
+            <section class="part changes">
+                <div>
+                    <h2>Nothing changes behind your back</h2>
+                    <p>
+                        Click the rabbit to see everything that was changed over Element, including the words that
+                        someone asked for it with. Switch a feature off, or remove its code.
+                    </p>
+                    <p>
+                        When Element brings out a new version, Construct shows whether it clashes with what you added
+                        before you take it.
+                    </p>
+                </div>
+                <img
+                    src="shots/changes.webp"
+                    width="1464"
+                    height="852"
+                    loading="lazy"
+                    alt="The list of changes. Delayed notifications is selected, with the request it was made from, a switch, and what it does."
+                />
+            </section>
+
+            <section class="part" id="themes">
+                <header>
+                    <h2>The room is white. Yours doesn't have to be</h2>
+                    <p class="lead">
+                        These come with Construct or from its gallery. Make your own from one colour, or point at
+                        something and choose what colour it gets.
+                    </p>
+                </header>
+                <div class="themes">
+                    <img
+                        id="theme-shot"
+                        src="shots/neo.webp"
+                        width="1280"
+                        height="800"
+                        loading="lazy"
+                        alt="Construct in the theme Neo"
+                    />
+                    <ul>
+                        <li>
+                            <button type="button" data-theme="neo" aria-pressed="true">
+                                <i style="--a: #120d0d; --b: #00ff5e"></i>Neo
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="claude-dark" aria-pressed="false">
+                                <i style="--a: #262624; --b: #d97757"></i>Claude Dark
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="claude-light" aria-pressed="false">
+                                <i style="--a: #faf9f5; --b: #b85735"></i>Claude Light
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="amber-terminal" aria-pressed="false">
+                                <i style="--a: #0d0800; --b: #ffab1a"></i>Amber Terminal
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="blue-pill" aria-pressed="false">
+                                <i style="--a: #0f1b2e; --b: #4da3ff"></i>Blue Pill
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="cookie-jar" aria-pressed="false">
+                                <i style="--a: #fbf3e4; --b: #4d7038"></i>Cookie Jar
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="deep-sea" aria-pressed="false">
+                                <i style="--a: #08262b; --b: #3fd6c0"></i>Deep Sea
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="evergreen" aria-pressed="false">
+                                <i style="--a: #1d2a22; --b: #8fd18a"></i>Evergreen
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="lavender-morning" aria-pressed="false">
+                                <i style="--a: #faf8ff; --b: #6a45c9"></i>Lavender Morning
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="nebuchadnezzar" aria-pressed="false">
+                                <i style="--a: #1c2327; --b: #e08a4c"></i>Nebuchadnezzar
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="night-drive" aria-pressed="false">
+                                <i style="--a: #1a1030; --b: #ff5fb0"></i>Night Drive
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="operator" aria-pressed="false">
+                                <i style="--a: #050a06; --b: #22e055"></i>Operator
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="orchard" aria-pressed="false">
+                                <i style="--a: #fdf7f7; --b: #b3264a"></i>Orchard
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="red-pill" aria-pressed="false">
+                                <i style="--a: #170b0c; --b: #f2433a"></i>Red Pill
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="white-room" aria-pressed="false">
+                                <i style="--a: #ffffff; --b: #3a3a3a"></i>White Room
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" data-theme="zion" aria-pressed="false">
+                                <i style="--a: #2a1f18; --b: #f0a04b"></i>Zion
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <section class="part">
+                <header>
+                    <h2>Your messages, and other people's ideas</h2>
+                </header>
+                <div class="why" style="margin-top: 0">
+                    <div>
+                        <h3>What leaves your PC</h3>
+                        <p>
+                            When you ask about a conversation, its recent messages go to the provider of the model you
+                            chose, also those from encrypted rooms. With a model on your own PC they stay there. An
+                            agent that builds features never sees any messages.
+                        </p>
+                    </div>
+                    <div>
+                        <h3>Features from strangers</h3>
+                        <p>
+                            You can share a feature as a
+                            <a href="https://github.com/HerrDextro/construct/tree/main/construct/recipes">recipe</a>: a
+                            description in plain English instead of code. Other people's agents build it for themselves,
+                            and a second agent compares the result to what the recipe promised.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="warning" id="windows-warning">
+                <div class="part">
+                    <header>
+                        <h2>Windows will warn you about Construct</h2>
+                        <p class="lead">
+                            When you open the installer, a blue window says “Windows protected your PC”. That doesn't
+                            mean Windows found something bad. It means Windows doesn't know this file yet.
+                        </p>
+                    </header>
+
+                    <ol class="steps">
+                        <li>
+                            <p>
+                                Click <strong>More info</strong>. At first it looks as if you can only choose “Don't
+                                run”.
+                            </p>
+                            <div
+                                class="smartscreen"
+                                role="img"
+                                aria-label="The warning, with the link More info under its text"
+                            >
+                                <strong>Windows protected your PC</strong>
+                                Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this
+                                app might put your PC at risk.
+                                <u class="here">More info</u>
+                                <div><span>Don't run</span></div>
+                            </div>
+                        </li>
+                        <li>
+                            <p>
+                                Check that it names <strong>ConstructSetup.exe</strong>, then click
+                                <strong>Run anyway</strong>.
+                            </p>
+                            <div
+                                class="smartscreen"
+                                role="img"
+                                aria-label="The same warning, now with the app's name, Unknown publisher, and the button Run anyway"
+                            >
+                                <strong>Windows protected your PC</strong>
+                                Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this
+                                app might put your PC at risk.
+                                <p>App: ConstructSetup.exe<br />Publisher: Unknown publisher</p>
+                                <div><span class="here">Run anyway</span><span>Don't run</span></div>
+                            </div>
+                        </li>
+                    </ol>
+                    <p class="note quiet">
+                        Your browser may hold the download back for the same reason. In Edge, point at the file in the
+                        list of downloads, open its menu and choose Keep.
+                    </p>
+
+                    <div class="why">
+                        <div>
+                            <h3>Few people have downloaded it</h3>
+                            <p>
+                                Windows trusts files that many people have already installed. Microsoft says that can
+                                take
+                                <a
+                                    href="https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation"
+                                    >several weeks and hundreds of installs</a
+                                >. Each version of Construct is a new file, so every time it starts again from zero.
+                            </p>
+                        </div>
+                        <div>
+                            <h3>It isn't signed</h3>
+                            <p>
+                                A signature tells Windows who made a file. That costs money and Construct is free, so it
+                                has none. A new signature wouldn't end the warning straight away either: that has to
+                                become known first too.
+                            </p>
+                        </div>
+                        <div>
+                            <h3>When you should stop</h3>
+                            <p>
+                                If Windows names a threat, such as a trojan, that is a different message. Don't open the
+                                file, and
+                                <a href="https://github.com/HerrDextro/construct/issues">tell us what it said</a>. The
+                                same goes for a file you got from anywhere other than here or GitHub.
+                            </p>
+                        </div>
+                        <div>
+                            <h3>If there is no “Run anyway”</h3>
+                            <p>
+                                Some PCs with Windows 11 have Smart App Control, which blocks unknown apps that aren't
+                                signed and
+                                <a
+                                    href="https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003"
+                                    >can't make an exception for one app</a
+                                >. Turning it off lowers your protection against everything, so don't do that just for
+                                Construct.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="check">
+                        <h3>Don't take our word for it</h3>
+                        <p>
+                            A harmful file would get the same warning, so it is right to check. What you can do before
+                            you click “Run anyway”:
+                        </p>
+                        <ul>
+                            <li>
+                                <a href="https://github.com/HerrDextro/construct">Read the source</a>. All of Construct
+                                is there.
+                            </li>
+                            <li>
+                                <a href="https://github.com/HerrDextro/construct/actions/workflows/release.yml"
+                                    >See the installer being made</a
+                                >. GitHub builds it from that source, not someone's own PC.
+                            </li>
+                            <li>
+                                Compare your file with the one GitHub made. Choose it here, and this page works out its
+                                fingerprint. The file doesn't leave your PC.
+                            </li>
+                        </ul>
+                        <noscript
+                            ><p>
+                                Comparing needs JavaScript. In PowerShell: <code>Get-FileHash ConstructSetup.exe</code>
+                            </p></noscript
+                        >
+                        <input type="file" id="file" accept=".exe,.deb" />
+                        <label class="button" for="file">Choose the file you downloaded</label>
+                        <output id="verdict" for="file"></output>
+                        <p class="quiet small" id="published">
+                            The fingerprint (SHA-256) of each installer is on the
+                            <a href="https://github.com/HerrDextro/construct/releases/latest">release page</a>.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="part" id="download">
+                <header>
+                    <h2>Get Construct</h2>
+                    <p class="lead">
+                        Sign in with any Matrix account, or make a free one on the way in.<span id="version"></span>
+                    </p>
+                </header>
+                <div class="get">
+                    <div>
+                        <h3>Windows</h3>
+                        <p>
+                            For Windows 10 and 11. It installs for you only, and doesn't ask for administrator rights.
+                        </p>
+                        <a
+                            class="button button-main"
+                            data-for="windows"
+                            href="https://github.com/HerrDextro/construct/releases/latest/download/ConstructSetup.exe"
+                            >Download for Windows</a
+                        >
+                        <a class="small" href="#windows-warning">About the warning you'll see</a>
+                    </div>
+                    <div>
+                        <h3>Linux</h3>
+                        <p>For Ubuntu, Debian, Mint and others like them, on a 64-bit Intel or AMD PC.</p>
+                        <a
+                            class="button button-main"
+                            data-for="linux"
+                            href="https://github.com/HerrDextro/construct/releases/latest/download/Construct.deb"
+                            >Download for Linux</a
+                        >
+                        <p class="small">Then install it from the folder it is in:</p>
+                        <code>sudo apt install ./Construct.deb</code>
+                    </div>
+                    <div>
+                        <h3>From source</h3>
+                        <p>
+                            Build it yourself and change it with your own tools. A file made on your own PC doesn't get
+                            the warning about downloads.
+                        </p>
+                        <a class="button" href="https://github.com/HerrDextro/construct#build-it-yourself"
+                            >How to build it</a
+                        >
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <ul>
+                <li><a href="https://github.com/HerrDextro/construct">Source on GitHub</a></li>
+                <li><a href="https://github.com/HerrDextro/construct/releases">What's new</a></li>
+                <li><a href="https://github.com/HerrDextro/construct/issues">Report a problem</a></li>
+                <li>
+                    <a href="https://github.com/HerrDextro/construct/tree/main/construct/gallery">Send in a theme</a>
+                </li>
+                <li><a href="https://matrix.org">About Matrix</a></li>
+            </ul>
+            <p class="quiet small">
+                Construct is based on <a href="https://github.com/element-hq/element-web">Element Web</a>, copyright
+                Element Creations Ltd. and contributors, and is available under the
+                <a href="https://github.com/HerrDextro/construct/blob/main/LICENSE-AGPL-3.0">AGPL-3.0</a>. It is not
+                affiliated with Element, Anthropic, Microsoft or the Matrix.org Foundation. The people in the pictures
+                are made up.
+            </p>
+        </footer>
+
+        <dialog id="after-download" aria-labelledby="after-title">
+            <form method="dialog">
+                <h2 id="after-title">Windows will warn you now</h2>
+                <p>
+                    Construct is downloading. When you open it, Windows says “Windows protected your PC”, because the
+                    file is new and not signed, not because it found something bad.
+                </p>
+                <ol>
+                    <li>Click <strong>More info</strong></li>
+                    <li>Check that it says <strong>ConstructSetup.exe</strong></li>
+                    <li>Click <strong>Run anyway</strong></li>
+                </ol>
+                <p>If it names a threat instead, don't open it.</p>
+                <div class="choices">
+                    <button class="button button-main">Got it</button>
+                    <button class="button" value="why">Why, and how to check the file</button>
+                </div>
+            </form>
+        </dialog>
+    </body>
+</html>

@@ -13,7 +13,7 @@ The first gets you an answer. The second gets you a new feature, built into your
 
 ## Install
 
-**Windows:** [download the installer](https://github.com/HerrDextro/construct/releases/latest/download/ConstructSetup.exe), open it, and sign in with your Matrix account. Windows may warn that the publisher is unknown, because the installer isn't signed. Choose _More info_ → _Run anyway_ if you trust it.
+**Windows:** [download the installer](https://github.com/HerrDextro/construct/releases/latest/download/ConstructSetup.exe), open it, and sign in with your Matrix account. Windows warns you that it doesn't know the installer, because few people have downloaded it and it isn't signed. Choose _More info_ → _Run anyway_ if you trust it. [Why this happens, and how to check the file](https://herrdextro.github.io/construct/#windows-warning).
 
 **Linux:** [download the package](https://github.com/HerrDextro/construct/releases/latest/download/Construct.deb) for Ubuntu, Debian, Mint and others like them, on a 64-bit Intel or AMD PC. Install it with `sudo apt install ./Construct.deb`, and open Construct from your apps or by typing `construct`.
 
