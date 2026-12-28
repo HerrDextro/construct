@@ -78,7 +78,14 @@ internal sealed class MainWindow : Form
     protected override void SetVisibleCore(bool value)
     {
         if (inBackground && !IsHandleCreated) CreateHandle();
-        base.SetVisibleCore(value && !inBackground);
+        var show = value && !inBackground;
+        // Hiding the window alone doesn't tell the page. It would believe that it is still being looked at, and not
+        // notify about anything. This has no effect anymore once the window is hidden, so it comes first.
+        if (!show && Visible) view.Visible = false;
+        base.SetVisibleCore(show);
+        if (!show || view.Visible) return;
+        view.Visible = true;
+        view.Focus();
     }
 
     private async Task StartBrowser()

@@ -51,6 +51,7 @@ import { type MatrixDispatcher } from "./dispatcher/dispatcher.ts";
 import { shouldShowComponent } from "./customisations/helpers/UIComponents";
 import { UIComponent } from "./settings/UIFeature";
 import { heldNotifications } from "./construct/features/delayed-notifications/HeldNotifications";
+import { isInFront } from "./construct/focus";
 
 /*
  * Dispatches:
@@ -638,6 +639,7 @@ export default class Notifier extends TypedEventEmitter<keyof EmittedEvents, Emi
                 // don't bother notifying as user was recently active in this room
                 return;
             }
+            if (isInFront()) return;
             if (heldNotifications.hold(ev)) return; // comes back here later
 
             if (this.isEnabled()) {

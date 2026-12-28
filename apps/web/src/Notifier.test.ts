@@ -198,6 +198,7 @@ describe("Notifier", () => {
         // @ts-ignore
         notifier.backgroundAudio.context = mockAudioContext;
         context._client = mockClient;
+        vi.spyOn(document, "hasFocus").mockReturnValue(false); // Construct: nothing notifies while it has the focus
     });
 
     describe("triggering notification from events", () => {
@@ -337,6 +338,20 @@ describe("Notifier", () => {
                     >
                 ).close,
             ).toHaveBeenCalled();
+        });
+
+        it.each([
+            ["stays quiet while the window is in front", true, "visible", 0],
+            ["notifies while another window is in front", false, "visible", 1],
+            ["notifies while hidden, whatever has the focus", true, "hidden", 1],
+        ] as const)("%s", (_name, hasFocus, visibility, count) => {
+            vi.spyOn(document, "hasFocus").mockReturnValue(hasFocus);
+            vi.spyOn(document, "visibilityState", "get").mockReturnValue(visibility);
+            mockClient!.emit(ClientEvent.Sync, SyncState.Syncing, null);
+            emitLiveEvent(event);
+
+            expect(MockPlatform.displayNotification).toHaveBeenCalledTimes(count);
+            expect(MockPlatform.loudNotification).toHaveBeenCalledTimes(count);
         });
 
         it("creates a loud notification when enabled", () => {

@@ -91,4 +91,6 @@ The gear at the bottom of the panel on the far left → **All settings**. The ta
 
 Notifications for one room: right-click the room in the list → **Notifications**, or in the room's own settings.
 
+While Construct's window is in front, there are no notifications or sounds for messages, whichever room is open. They come when it is behind another window, minimised or in the tray. Calls still ring inside the window.
+
 Searching in encrypted rooms isn't available in Construct.
